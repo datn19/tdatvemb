@@ -7,6 +7,7 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+from time import monotonic
 from urllib.parse import urlencode
 
 from airfare.source import CITIES, now_vn
@@ -155,15 +156,72 @@ def search(page, dest, day):
     )
     submit.click(timeout=12000)
     print("Official one-way search submitted", flush=True)
-    page.get_by_text(re.compile(r"Dưới đây là \d+ chuyến bay từ")).first.wait_for(
-        state="attached", timeout=36000
-    )
-    page.get_by_role("tab", name=re.compile("Chi tiết giá vé")).first.wait_for(
-        timeout=10000
-    )
+    # The airline may render the result in the booking tab, in a new tab
+    # or in an embedded booking frame. Use the same accessibility text for
+    # readiness and extraction. A screen-reader label need not be a text node.
+    stop = monotonic() + 55
+    ctx = page.context
+    rows, labels = [], None
+    while monotonic() < stop:
+        active = ctx.pages[-1]
+        active.wait_for_timeout(1400)
+        for frame in active.frames:
+            if frame != active.main_frame and ".vietnamairlines.com/" not in frame.url:
+                continue
+            try:
+                body = frame.locator("body")
+                content = body.aria_snapshot(timeout=2000)
+            except BrowserError:
+                continue
+            if re.search(
+                r"Access Denied|403 Forbidden|verify you are human|xác minh bạn là con người",
+                content,
+                re.IGNORECASE,
+            ):
+                raise RuntimeError("Official search unavailable")
+            if "Chi tiết giá vé" not in content:
+                continue
+            rows, labels = read_result(content, dest, depart, now_vn().isoformat())
+            if rows:
+                page = frame
+                break
+        if rows:
+            break
+    if not rows:
+        text = active.locator("body").aria_snapshot(timeout=4000)
+        signals = [
+            "SGN",
+            "HUI",
+            "DAD",
+            "VND",
+            "USD",
+            "Chọn chuyến bay",
+            "PHỔ THÔNG",
+            "Chi tiết giá vé",
+            "Dưới đây là",
+            "đã bao gồm thuế",
+            "One way",
+            "Economy",
+            "An error",
+            "loading",
+            "hết hạn",
+            "đang tải",
+            "not available",
+            "Tìm chuyến bay",
+            "Oops",
+            "sự cố",
+            "tạm thời",
+        ]
+        print(
+            "Official rendered status",
+            len(text),
+            len(ctx.pages),
+            len(active.frames),
+            [s for s in signals if s.lower() in text.lower()],
+            flush=True,
+        )
+        raise RuntimeError("No matched carrier results")
     print("Official results visible", flush=True)
-    body = page.locator("body")
-    rows, labels = read_result(body.aria_snapshot(), dest, depart, now_vn().isoformat())
     if labels:
         for _, name, idx in labels:
             try:
@@ -243,7 +301,8 @@ def update(path):
                     path.write_text(json.dumps(merge_checks(checks)))
                     return
                 finally:
-                    page.close()
+                    for opened in list(ctx.pages):
+                        opened.close()
         browser.close()
     path.write_text(json.dumps(merge_checks(checks)))
 

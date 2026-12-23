@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 CHECKS = Path(__file__).resolve().parents[1] / "data" / "checks.json"
-CHECK_TTL = timedelta(hours=6)
+CHECK_TTL = timedelta(hours=1)
 
 
 def _amount(value):

@@ -10,6 +10,8 @@ Chạy `python3 dev.py` với Python 3.12, mở http://localhost:3000. Máy ch�
 
 Chọn ngày trên lịch để so sánh giá, xem tư vấn và đặt ngưỡng. Chữ k biểu thị nghìn đồng, tr biểu thị triệu đồng. Màu tím kèm sao đánh dấu giá thấp nhất trong khoảng đang chọn. Nhóm giá tốt và cao dựa trên các phân vị 1/3 và 2/3 của giá theo ngày. Ô trống biểu thị thiếu báo giá phù hợp. Hai lựa chọn có cùng giá sẽ ưu tiên ngày sớm hơn.
 
+Lịch mặc định so sánh giá gốc BestPrice trước thuế, biểu đồ cũng dùng giá gốc. Chuyển sang **Giá hãng gồm thuế** để chỉ xem đúng chuyến đã kiểm tra trong 60 phút qua. Nút tra cứu mở thông tin hành trình, liên kết tìm vé tại hãng, Google Flights và BestPrice. Khi thiếu báo giá hoặc khi nguồn lỗi, vẫn có thể mở hành trình.
+
 **Dấu ≈ chỉ tổng ước tính gồm thuế và phí cơ bản** cho một người lớn xuất vé trực tuyến ở thời điểm lấy giá. Mức ghi “Giá hãng” được đọc trực tiếp từ trang chọn chuyến và có thời điểm kiểm tra riêng. Hai nút hãng mở mẫu tra cứu tại Vietjet và Vietnam Airlines, gửi chặng, ngày và thông tin một chiều theo từng trang. Hãng có thể yêu cầu bạn chọn lại. Luôn xem tổng tiền, chỗ trống và điều kiện trước khi mua. Ứng dụng không thực hiện giao dịch.
 
 ## Đối chiếu tổng tiền và hạng vé
@@ -25,7 +27,7 @@ Chọn ngày trên lịch để so sánh giá, xem tư vấn và đặt ngưỡn
 
 ## Đối soát với hãng
 
-[data/checks.json](data/checks.json) chứa các lần đọc trực tiếp Vietnam Airlines ngày 23/12/2026. Mỗi bản ghi chỉ dùng trong ngày, tối đa sáu giờ. Dữ liệu mới trên nhánh fare-data được ưu tiên. Bản ghi flight có mã chuyến và giờ bay. Các khóa của levels tương ứng thứ tự hạng trong public/planner.js, bắt đầu từ 0. Bản ghi calendar không cho biết hãng khai thác hay hạng vé, noEconomy cho biết không có vé phù hợp trong kết quả đã xem. Ứng dụng loại dữ liệu mâu thuẫn khi xếp hạng và gửi thông báo.
+[data/checks.json](data/checks.json) chứa các lần đọc trực tiếp Vietnam Airlines ngày 23/12/2026. Mỗi bản ghi chỉ dùng trong ngày, dưới 60 phút. Dữ liệu mới trên nhánh fare-data được ưu tiên. Bản ghi flight có mã chuyến và giờ bay. Các khóa của levels tương ứng thứ tự hạng trong public/planner.js, bắt đầu từ 0. Bản ghi calendar không cho biết hãng khai thác hay hạng vé, noEconomy cho biết không có vé phù hợp trong kết quả đã xem. Ứng dụng loại dữ liệu mâu thuẫn khi xếp hạng và gửi thông báo.
 
 Tác vụ GitHub chạy [scripts/check_vn.py](scripts/check_vn.py) với Playwright và Chrome để đọc một số ngày đại diện và lịch xung quanh từ trang đặt vé Vietnam Airlines. Khi trang hãng không trả được kết quả, tác vụ giữ thời điểm cũ và tiếp tục lấy giá gốc BestPrice. Vietjet chỉ có giá ước tính nếu chưa được xác nhận. Lịch 15 phút của website dùng cho giá BestPrice, không phải chu kỳ kiểm tra từng hạng trên hãng. Việc thu thập không đăng nhập, không đặt chỗ và không xử lý thử thách bảo mật.
 

@@ -25,14 +25,67 @@ const tripPlan = (() => {
           departDate: depart,
           tripType: "oneway",
           adultCount: 1,
+          childCount: 0,
+          infantCount: 0,
+          languageCode: "vi",
           currency: "VND",
         })
       );
     return (
       "https://www.vietnamairlines.com/vn/vi/?" +
-      new URLSearchParams({ from: "SGN", to: dest, departureDate: depart })
+      new URLSearchParams({ from: "SGN", to: dest, departureDate: depart }) +
+      "#booking-container"
     );
   };
+  function recent(at, now) {
+    const time = Date.parse(at),
+      day = (t) => new Date(t + 7 * 3600000).toISOString().slice(0, 10);
+    return (
+      Number.isFinite(time) &&
+      time <= now &&
+      now - time < 3600000 &&
+      day(time) === day(now)
+    );
+  }
+  function current(q, data, now) {
+    if (
+      !["live", "partial"].includes(data.mode) ||
+      data.missing?.includes(q.dest + "-" + q.air) ||
+      q.conflict ||
+      !recent(q.at, now) ||
+      !classes[q.air] ||
+      q.operator !== q.air
+    )
+      return false;
+    if (!q.verified)
+      return (
+        q.pricing?.estimated === true &&
+        Number.isInteger(q.price) &&
+        q.price > 0
+      );
+    const c = data.checks?.[q.dest + "-" + q.depart];
+    return (
+      q.verified === true &&
+      q.pricing?.estimated === false &&
+      c?.kind === "flight" &&
+      c.air === q.air &&
+      c.dest === q.dest &&
+      c.depart === q.depart &&
+      c.flight === q.flight &&
+      c.at === q.at &&
+      c.total === q.pricing.total &&
+      Number.isInteger(c.total) &&
+      c.total > 0
+    );
+  }
+  function amount(q, gross) {
+    if (!q) return null;
+    if (gross)
+      return q.verified === true && q.pricing?.estimated === false
+        ? q.pricing.total
+        : null;
+    return Number.isInteger(q.price) && q.price > 0 ? q.price : null;
+  }
   function comparePrice(q, bag, transfer = 0) {
     return (
       q.pricing.total +
@@ -108,6 +161,16 @@ const tripPlan = (() => {
         w.allowEstimate === true)
     );
   }
-  return { classes, carrierUrl, rank, comparePrice, rankClasses, allowAlert };
+  return {
+    recent,
+    current,
+    amount,
+    classes,
+    carrierUrl,
+    rank,
+    comparePrice,
+    rankClasses,
+    allowAlert,
+  };
 })();
 if (typeof module !== "undefined") module.exports = tripPlan;

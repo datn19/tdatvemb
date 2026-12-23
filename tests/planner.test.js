@@ -76,3 +76,77 @@ test("unverified totals, missing prices, codeshares, conflicts and stale observa
   assert.equal(plan.allowAlert(q, w, now + 3600000), false);
   assert.equal(plan.allowAlert(q, w, now - 600), false);
 });
+
+test("calendar never substitutes a calculated total for a carrier quote", () => {
+  const q = {
+    ...quote("VJ", "HUI", 13, 1062181),
+    price: 610000,
+    at: "2026-12-23T18:17:00+07:00",
+  };
+  q.pricing.estimated = true;
+  const now = Date.parse(q.at),
+    data = { mode: "live", missing: [] };
+  assert.equal(plan.amount(q, false), 610000);
+  assert.equal(plan.amount(q, true), null);
+  assert.equal(plan.current(q, data, now), true);
+  assert.equal(plan.current(q, data, now + 3600000), false);
+  assert.equal(plan.current(q, { ...data, mode: "saved" }, now), false);
+  assert.equal(
+    plan.current(q, { mode: "partial", missing: ["HUI-VJ"] }, now),
+    false,
+  );
+  for (const patch of [
+    { conflict: true },
+    { operator: "BL" },
+    { price: null },
+    { verified: true },
+  ])
+    assert.equal(plan.current({ ...q, ...patch }, data, now), false);
+  assert.equal(
+    plan.recent(
+      "2026-12-23T23:53:00+07:00",
+      Date.parse("2026-12-24T00:04:00+07:00"),
+    ),
+    false,
+  );
+});
+test("only the same flight, date, route, timestamp and total pass carrier verification", () => {
+  const at = "2026-12-23T18:17:00+07:00",
+    now = Date.parse(at);
+  const q = {
+    ...quote("VN", "HUI", 13, 1528181),
+    verified: true,
+    flight: "VN1376",
+    at,
+    price: null,
+  };
+  q.pricing.estimated = false;
+  const c = {
+    air: q.air,
+    dest: q.dest,
+    depart: q.depart,
+    kind: "flight",
+    flight: q.flight,
+    total: q.pricing.total,
+    at,
+  };
+  const valid = (patch) =>
+    plan.current(
+      q,
+      { mode: "live", checks: { ["HUI-" + day]: { ...c, ...patch } } },
+      now,
+    );
+  assert.equal(valid({}), true);
+  assert.equal(plan.amount(q, true), 1528181);
+  assert.equal(plan.amount(q, false), null);
+  for (const patch of [
+    { air: "VJ" },
+    { dest: "DAD" },
+    { depart: "2027-01-12" },
+    { at: "" },
+    { total: 1400000 },
+    { kind: "calendar" },
+    { flight: "VN148" },
+  ])
+    assert.equal(valid(patch), false);
+});

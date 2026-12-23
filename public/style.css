@@ -1599,7 +1599,7 @@ input[type="checkbox"] {
 .detail .confidence {
   margin-bottom: 18px;
 }
-.detail .actions a {
+.detail .actions .primary {
   padding-inline: 9px;
 }
 .breakdown div {
@@ -1969,7 +1969,7 @@ dialog .sources {
     font-size: 10.5px;
     letter-spacing: -0.4px;
   }
-  .detail .actions a {
+  .detail .actions .primary {
     font-size: 12px;
   }
   .tips {
@@ -2068,4 +2068,39 @@ dialog .sources {
   .tierRow b {
     font-size: 10px;
   }
+}
+
+.fareList .offer strong small {
+  display: block;
+  font-size: 10px;
+  margin-top: 3px;
+  color: #586678;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.fareList .offer strong {
+  text-align: right;
+}
+.tripSummary {
+  padding: 16px;
+  background: #f3f5ff;
+  border-radius: 14px;
+  margin-top: 16px;
+}
+dialog .tripSummary h3 {
+  margin: 0 0 8px;
+}
+dialog .tripSummary p {
+  margin: 6px 0 0;
+}
+dialog .actions {
+  flex-wrap: wrap;
+}
+dialog .actions textarea {
+  width: 100%;
+  min-height: 86px;
+}
+.chips.basis {
+  margin: 16px 0 0;
+  flex-wrap: wrap;
 }

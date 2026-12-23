@@ -52,7 +52,7 @@ class TestVerification(unittest.TestCase):
         self.assertFalse(minima([result], "2026-12-23"))
 
     def test_stale_future_and_business_filtered(self):
-        self.assertFalse(apply_checks([], STAMP + timedelta(hours=7))[1])
+        self.assertFalse(apply_checks([], STAMP + timedelta(hours=1))[1])
         self.assertFalse(apply_checks([], STAMP - timedelta(hours=1))[1])
         q = {**BASE, "dest": "HUI", "depart": "2027-01-30", "price": 4299000}
         self.assertFalse(

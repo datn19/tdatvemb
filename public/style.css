@@ -2104,3 +2104,105 @@ dialog .actions textarea {
   margin: 16px 0 0;
   flex-wrap: wrap;
 }
+
+.pastFares {
+  margin-top: 16px;
+  grid-template-rows: 20px repeat(5, minmax(74px, 1fr));
+}
+.pastFares .day {
+  padding: 7px;
+  gap: 2px;
+}
+.pastFares .day strong {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pastFares .day small {
+  font-size: 10px;
+  font-weight: 500;
+}
+.pastFares .day.hasRef:not([aria-pressed="true"]) {
+  background: #eae9ff;
+  color: #4737a7;
+}
+.observed {
+  margin: 14px 0 18px;
+  background: #f5f6fc;
+  padding: 14px;
+  border-radius: 14px;
+}
+.observed h3 {
+  font-size: 20px;
+  margin: 6px 0;
+}
+.observed p,
+.guide {
+  font-size: 13px;
+  color: #495777;
+  line-height: 1.55;
+  margin: 6px 0;
+}
+.family,
+.flightGrid > div {
+  border-top: 1px solid #dfe3ef;
+  padding: 10px 0;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.flightGrid > div {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1.15fr;
+  text-align: right;
+  font-size: clamp(10px, 0.92vw, 13px);
+  align-items: center;
+}
+.flightGrid > div > :first-child {
+  text-align: left;
+}
+.flightGrid small {
+  display: block;
+  font-weight: 500;
+  margin-top: 3px;
+}
+@media (max-width: 630px) {
+  .pastFares .day {
+    padding: 5px 2px;
+  }
+  .pastFares .day small {
+    display: none;
+  }
+  .pastFares .day strong {
+    font-size: 10px;
+  }
+  .observed {
+    padding: 10px;
+  }
+  .flightGrid > div {
+    font-size: 11px;
+  }
+  .pastFares .day span {
+    justify-content: center;
+  }
+}
+@media (max-width: 380px) {
+  .flightGrid > div {
+    font-size: 9px;
+    gap: 2px;
+  }
+  .pastFares .day strong {
+    font-size: 9px;
+  }
+}
+
+.googleCompare {
+  font-size: 12px;
+  line-height: 1.55;
+  margin-top: 14px;
+}
+.googleCompare button {
+  font-size: 12px;
+  width: 100%;
+  margin-bottom: 8px;
+}

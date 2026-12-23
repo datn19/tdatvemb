@@ -113,3 +113,46 @@ class TestVerification(unittest.TestCase):
         }
         self.assertFalse(compare(higher, match, [], "2026-12-23")[0])
         self.assertTrue(compare(match, higher, [], "2026-12-23")[0])
+
+
+class TestCarrierHistory(unittest.TestCase):
+    def test_conflicts_quarantined_without_inventing_total(self):
+        from airfare.model import Panel
+        from airfare.observations import disputed, references
+        from airfare.service import assemble, bundle
+
+        stamp = STAMP.replace(hour=23)
+        row = {
+            "air": "VJ",
+            "operator": "VJ",
+            "dest": "HUI",
+            "depart": "2027-01-13",
+            "at": stamp.isoformat(),
+            "price": 610000,
+            "flight": "VJ314",
+        }
+        self.assertTrue(disputed(row))
+        self.assertTrue(disputed({**row, "depart": "2027-01-16"}))
+        for changes in [
+            {"dest": "DAD"},
+            {"price": 740000},
+            {"depart": "2027-01-18"},
+            {"air": "VN"},
+            {"verified": True},
+        ]:
+            self.assertFalse(disputed({**row, **changes}))
+        self.assertFalse(Panel.bestprice([row]).prices)
+        payload = assemble([row], bundle()[1], stamp, mode="live")
+        self.assertEqual(payload["quotes"], [])
+        self.assertEqual(
+            payload["conflicts"], [{"air": "VJ", "dest": "HUI", "depart": "2027-01-13"}]
+        )
+        history = {r["depart"]: r for r in references(stamp) if r["air"] == "VJ"}
+        self.assertEqual(history["2027-01-13"]["from"], 740000)
+        self.assertFalse(history["2027-01-13"]["flights"])
+        self.assertNotIn("total", history["2027-01-13"])
+        self.assertEqual(
+            [r["flight"] for r in history["2027-01-15"]["flights"]],
+            ["VJ308", "VJ306", "VJ314"],
+        )
+        self.assertFalse(references(stamp.replace(year=2027, month=2)))

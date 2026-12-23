@@ -10,6 +10,7 @@ from threading import Lock
 from urllib.request import urlopen
 
 from airfare.model import FEATURES, Panel, forecast, group_latest
+from airfare.observations import disputed, references
 from airfare.pricing import price_quote
 from airfare.source import collect, now_vn, read_csv
 from airfare.verification import apply_checks
@@ -58,16 +59,20 @@ def assemble(rows, model, now, missing=(), mode="saved", archive=False):
     for r in sorted(rows, key=lambda row: row["at"]):
         group = r["dest"] + "-" + r["air"]
         latest[group] = r["at"]
-        if r["operator"] == r["air"]:
+        if r["operator"] == r["air"] and not disputed(r):
             key = group + "-" + r["depart"]
             history.setdefault(key, []).append([r["at"][:10], r["price"]])
     quotes = []
+    conflicts = []
     for row in rows:
         group = row["dest"] + "-" + row["air"]
         if (
             row["at"] != latest[group]
             or date.fromisoformat(row["depart"]) <= now.date()
         ):
+            continue
+        if disputed(row):
+            conflicts.append({k: row[k] for k in ("air", "dest", "depart")})
             continue
         prediction = forecast(panel, row, model)
         quotes.append(
@@ -83,6 +88,9 @@ def assemble(rows, model, now, missing=(), mode="saved", archive=False):
     quotes, checks = apply_checks(quotes, now, model.get("carrierChecks"))
     return {
         "checks": checks,
+        "observations": references(now, model.get("carrierChecks")),
+        "conflicts": conflicts,
+        "source": "BestPrice",
         "generated": now.isoformat(),
         "mode": mode,
         "archived": archive,

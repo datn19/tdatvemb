@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from airfare.model import group_latest
+from airfare.observations import disputed
 from airfare.pricing import estimate
 from airfare.service import bundle
 from airfare.source import collect, now_vn, read_csv, serialize
@@ -62,7 +63,11 @@ def current_rows(stamp):
             raise ValueError("API cache is out of date")
         valid = []
         for r in state["quotes"]:
-            if r["dest"] + "-" + r["air"] in state["missing"] or r.get("conflict"):
+            if (
+                r["dest"] + "-" + r["air"] in state["missing"]
+                or r.get("conflict")
+                or disputed(r)
+            ):
                 continue
             when = datetime.fromisoformat(r["at"])
             if when.date() == stamp.date() and -timedelta(
@@ -82,6 +87,7 @@ def current_rows(stamp):
         r
         for r in rows
         if not r.get("conflict")
+        and not disputed(r)
         and r["dest"] + "-" + r["air"] not in missing
         and stamp - datetime.fromisoformat(r["at"]) < timedelta(hours=1)
     ], missing

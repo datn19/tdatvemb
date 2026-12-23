@@ -1,0 +1,25 @@
+[
+  {
+    "air": "VJ",
+    "origin": "SGN",
+    "dest": "HUI",
+    "source": "carrier_screen",
+    "receivedOn": "2026-12-23",
+    "currency": "VND",
+    "adults": 1,
+    "days": [
+      {"depart":"2027-01-13","from":740000,"disputedBase":610000},
+      {"depart":"2027-01-14","from":1410000},
+      {
+        "depart":"2027-01-15","from":740000,
+        "flights":[
+          {"flight":"VJ308","dep":"07:10","arr":"08:35","fares":[740000,800000,1990000]},
+          {"flight":"VJ306","dep":"14:05","arr":"15:30","fares":[740000,800000,1990000]},
+          {"flight":"VJ314","dep":"19:35","arr":"21:00","fares":[740000,800000,1990000]}
+        ]
+      },
+      {"depart":"2027-01-16","from":740000,"disputedBase":610000},
+      {"depart":"2027-01-17","from":740000}
+    ]
+  }
+]

@@ -10,9 +10,11 @@ Chạy `python3 dev.py` với Python 3.12, mở http://localhost:3000. Máy ch�
 
 Chọn ngày trên lịch để so sánh giá, xem tư vấn và đặt ngưỡng. Chữ k biểu thị nghìn đồng, tr biểu thị triệu đồng. Màu tím kèm sao đánh dấu giá thấp nhất trong khoảng đang chọn. Nhóm giá tốt và cao dựa trên các phân vị 1/3 và 2/3 của giá theo ngày. Ô trống biểu thị thiếu báo giá phù hợp. Hai lựa chọn có cùng giá sẽ ưu tiên ngày sớm hơn.
 
-Lịch mặc định so sánh giá gốc BestPrice trước thuế, biểu đồ cũng dùng giá gốc. Chuyển sang **Giá hãng gồm thuế** để chỉ xem đúng chuyến đã kiểm tra trong 60 phút qua. Nút tra cứu mở thông tin hành trình, liên kết tìm vé tại hãng, Google Flights và BestPrice. Khi thiếu báo giá hoặc khi nguồn lỗi, vẫn có thể mở hành trình.
+Lịch mặc định lưu riêng các lần quan sát trên hãng. Ảnh lịch Vietjet nhận ngày 23/12 cho biết mức khởi điểm từ ngày 13 đến 17/01. Chỉ ngày 15 có chi tiết 3 chuyến. Ảnh không xác nhận tổng cuối cùng. Dữ liệu này nằm trong observations, không dùng làm báo giá mới, huấn luyện hoặc gửi cảnh báo. Báo giá BestPrice đã bị phản bác được cách ly đúng ngày, hãng, chặng và số tiền. Không đổi thời điểm quan sát khi tải lại trang.
 
-**Dấu ≈ chỉ tổng ước tính gồm thuế và phí cơ bản** cho một người lớn xuất vé trực tuyến ở thời điểm lấy giá. Mức ghi “Giá hãng” được đọc trực tiếp từ trang chọn chuyến và có thời điểm kiểm tra riêng. Hai nút hãng mở mẫu tra cứu tại Vietjet và Vietnam Airlines, gửi chặng, ngày và thông tin một chiều theo từng trang. Hãng có thể yêu cầu bạn chọn lại. Luôn xem tổng tiền, chỗ trống và điều kiện trước khi mua. Ứng dụng không thực hiện giao dịch.
+Chọn BestPrice để tham khảo giá gốc trước thuế và biểu đồ dự báo. Chuyển sang **Giá hãng gồm thuế** để chỉ xem đúng chuyến đã kiểm tra trong 60 phút qua. Nút tra cứu mở thông tin hành trình, liên kết tìm vé tại hãng, Google Flights và BestPrice. Khi thiếu báo giá hoặc khi nguồn lỗi, vẫn có thể mở hành trình.
+
+**Dấu ≈ chỉ tổng ước tính gồm thuế và phí cơ bản** cho một người lớn xuất vé trực tuyến ở thời điểm lấy giá. Mức ghi “Giá hãng” được đọc trực tiếp từ trang chọn chuyến và có thời điểm kiểm tra riêng. Nút Vietjet chính mở trang chủ để tìm trong phiên mới. Liên kết đi thẳng đến ngày bay có thể trả danh sách trống. Nút Vietnam Airlines gửi chặng và ngày tới khung đặt vé. Hãng có thể yêu cầu bạn chọn lại. Luôn xem tổng tiền, chỗ trống và điều kiện trước khi mua. Ứng dụng không thực hiện giao dịch.
 
 ## Đối chiếu tổng tiền và hạng vé
 
@@ -88,3 +90,8 @@ Tùy chọn --offline giữ lịch đã lưu, vẫn tải bộ dữ liệu lịc
 [IATA về Dynamic Offers](https://www.iata.org/en/programs/airline-distribution/retailing/dynamic-offers/) mô tả định giá theo thị trường và cách kết hợp dịch vụ. [Bài nghiên cứu về quản trị hạng đặt chỗ](https://doi.org/10.1287/trsc.33.2.192) trình bày quyết định về mức giá và thời điểm đóng hạng vé. [Etzioni và cộng sự](https://doi.org/10.1145/956750.956767) nghiên cứu quyết định mua hay trì hoãn từ chuỗi giá. [Google Flights](https://blog.google/products-and-platforms/products/travel/google-flights-find-deals/) hướng dẫn theo dõi giá khi đã đăng nhập. Các cơ chế này giải thích vì sao giá biến động. Không có quyền truy cập thuật toán nội bộ, số ghế trống hay lịch khuyến mãi riêng của hai hãng.
 
 Phông chữ Be Vietnam Pro được phân phối theo [SIL OFL](public/fonts/OFL.txt).
+
+
+## Đối chiếu Google Flights khi có khóa
+
+Vercel đọc biến bí mật SERPAPI_KEY trên máy chủ. Mặc định không gọi dịch vụ. Nếu chủ dự án cấu hình khóa và triển khai lại, nút kiểm tra từng ngày gọi GET /api/fares?dest=HUI&depart=2027-01-15 qua [SerpApi Google Flights](https://serpapi.com/google-flights-api). Nút công khai nên người truy cập có thể dùng hạn mức. Hãy đặt giới hạn chi tiêu tại nhà cung cấp trước khi bật. Truy vấn giới hạn ở 2 chặng, 11–31/01, chỉ một người lớn, phổ thông bay thẳng. Dữ liệu trả về được lọc chuyến, ngày và tiền tệ, loại mã liên danh nhận biết được. Google Flights là báo giá bên thứ ba và không thể bảo đảm hãng khai thác hay giá thanh toán cuối. Kết quả chỉ dùng đối chiếu, không đặt cờ verified và không gửi cảnh báo. Không đưa khóa vào Git, mã trình duyệt hoặc URL công khai.

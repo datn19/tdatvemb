@@ -4,6 +4,8 @@ from collections import defaultdict
 from datetime import date, timedelta
 from statistics import median
 
+from airfare.observations import disputed
+
 DAY = timedelta(days=1)
 HORIZON = 7
 FEATURES = [
@@ -56,7 +58,7 @@ class Panel:
                 r["price"],
             )
             for r in group_latest(rows)
-            if r["operator"] == r["air"]
+            if r["operator"] == r["air"] and not disputed(r)
         )
 
     def features(self, key, seen):

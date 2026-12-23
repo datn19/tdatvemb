@@ -2873,3 +2873,16 @@ dialog .actions textarea {
     align-items: start;
   }
 }
+
+/* 11 January is a Monday. The default window contains exactly three weeks. */
+.unified.focusedDates {
+  grid-template-rows: 20px repeat(3, minmax(85px, 1fr));
+}
+.focusedDates .day:first-of-type {
+  grid-column: 1;
+}
+@media (max-width: 640px) {
+  .unified.focusedDates {
+    grid-template-rows: 18px repeat(3, minmax(64px, 1fr));
+  }
+}

@@ -245,8 +245,9 @@ function mainGraph(rows) {
  </section>`;
 }
 function dashboardCalendar(rows) {
-  const byDate = Array.from({ length: 31 }, (_, i) =>
-    ordered(byDay(rows, i + 1)),
+  const start = focus ? 11 : 1;
+  const byDate = Array.from({ length: 32 - start }, (_, i) =>
+    ordered(byDay(rows, i + start)),
   );
   const daily = byDate
     .map((day) => day[0]?.total)
@@ -267,11 +268,12 @@ function dashboardCalendar(rows) {
        `<button data-day-filter="${key}" aria-pressed="${dayFilter === key}">${label}</button>`,
    )
    .join("")}</div>
+ ${dayFilter !== "all" && !rows.some((r) => dayFilter === "cheap" || styleOf(r) === dayFilter) ? `<p class="missingNote">${dayFilter === "actual" ? "Chưa có tổng giá hãng xác minh trong 60 phút qua." : "Không có giá phù hợp với bộ lọc này."} <button data-day-filter="all">Xem tất cả</button></p>` : ""}
  <div class="calKeys"><span>Thấp</span><span>Trung bình</span><span>Cao</span><span>Đang chọn</span></div>
- <div class="days unified">${["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((d) => `<div class="dow">${d}</div>`).join("")}
+ <div class="days unified ${focus ? "focusedDates" : ""}">${["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((d) => `<div class="dow">${d}</div>`).join("")}
  ${byDate
    .map((day, i) => {
-     const num = i + 1,
+     const num = i + start,
        price = day[0]?.total;
      const visible = day.filter((r) =>
        dayFilter === "cheap"
@@ -298,7 +300,7 @@ function dashboardCalendar(rows) {
    })
    .join("")}</div>
  <p class="leadNote">VJ trước, VN sau · ● Giá hãng mới · ◆ Tham khảo · ≈ Dự đoán. Màu nền theo giá thấp nhất trong ngày.</p>
- ${dayFilter !== "all" && !rows.some((r) => dayFilter === "cheap" || styleOf(r) === dayFilter) ? '<p class="missingNote">Không có giá phù hợp với bộ lọc này. <button data-day-filter="all">Xem tất cả</button></p>' : ""}
+
  </section>`;
 }
 

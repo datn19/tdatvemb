@@ -108,12 +108,16 @@ function purchaseCards(p) {
       p.saving == null ||
       data.mode === "saved" ||
       data.outlook.asOf !== p.now ||
-      q?.kind === "predicted"
+      q?.kind === "predicted" ||
+      q?.at.slice(0, 10) !== p.now ||
+      data.missing.includes(dest + "-" + q?.air)
         ? "Kiểm tra lại"
-        : p.min.at > p.now
+        : p.min.at > p.from
           ? "Chờ thêm"
-          : "Mua ngay",
-      p.min.at > p.now
+          : p.from > p.now
+            ? "Mua ngày " + fmtDay(p.from)
+            : "Mua ngay",
+      p.min.at > p.from
         ? "Xem lại giá ngày " + fmtDay(p.min.at)
         : "Nếu hãng xác nhận tổng tiền",
     ],
@@ -157,7 +161,7 @@ function purchaseChart(p) {
   const chart = lineGraph(series, plot, active, true, [p.min, p.max], null, p);
   return `<section class="card analysis buyPanel">
  <div class="heading"><div><h2>Dự đoán giá vé cho chuyến bay ngày ${longDate(p.depart)}</h2>
- <p class="leadNote">Mua từ ${longDate(p.from)} đến ${longDate(p.to)} · 1 người lớn · Gồm thuế phí</p></div>
+ <p class="leadNote">SGN → ${dest} · Mua từ ${longDate(p.from)} đến ${longDate(p.to)} · 1 người lớn · Gồm thuế phí</p></div>
  <div class="seriesSwitch">${bothAir.map((a) => `<button data-buy-air="${a}" aria-pressed="${!purchaseAir || purchaseAir === a}" style="--series:${airColors[a]}"><i></i>${airlines[a]}</button>`).join("")}</div></div>
  <div class="buyTip" id="buyReadout" role="status">${buyTip(p, plot[active])}</div>
  <div class="axisCaption"><span>Giá vé (VNĐ)</span><span>Độ tin cậy thấp · ${p.days.length} ngày mua</span></div>
@@ -174,11 +178,13 @@ function purchaseAnalysis(p) {
   const message =
     p.saving == null
       ? "Chưa đủ giá hôm nay để so sánh."
-      : p.wait
-        ? `Giá thấp nhất trong khoảng đã chọn thấp hơn hôm nay khoảng ${vnd(p.saving)}. Nếu lịch linh hoạt, kiểm tra lại vào ${bestWindow(p)}.`
-        : p.from > p.now
-          ? `Trong khoảng đã chọn, ${bestWindow(p)} rẻ nhất. Mốc hôm nay ${p.saving < 0 ? "thấp hơn khoảng " + vnd(-p.saving) : "cũng ở mức này"}. Kiểm tra tổng thanh toán trước khi đặt.`
-          : "Chưa thấy ngày nào rẻ hơn hôm nay trong khoảng này. Có thể mua sớm nếu giá hãng khớp và điều kiện vé phù hợp.";
+      : p.min.at > p.from && !p.wait
+        ? `Trong khoảng đã chọn, kiểm tra lại giá ngày ${bestWindow(p)}. Mốc hôm nay đang thấp hơn hoặc bằng mức này.`
+        : p.wait
+          ? `Giá thấp nhất trong khoảng đã chọn thấp hơn hôm nay khoảng ${vnd(p.saving)}. Nếu chưa cần chốt vé, kiểm tra lại vào ${bestWindow(p)}.`
+          : p.from > p.now
+            ? `Trong khoảng đã chọn, ${bestWindow(p)} rẻ nhất. Mốc hôm nay ${p.saving < 0 ? "thấp hơn khoảng " + vnd(-p.saving) : "cũng ở mức này"}. Kiểm tra tổng thanh toán trước khi đặt.`
+            : "Chưa thấy ngày nào rẻ hơn hôm nay trong khoảng này. Có thể mua sớm nếu giá hãng khớp và điều kiện vé phù hợp.";
   const bestItem = p.quotes.find((q) => q.air === best.air).item;
   const m = data.outlook.booking?.[best.air];
   const gap =

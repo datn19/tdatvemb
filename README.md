@@ -1,0 +1,64 @@
+# VéVề
+
+Lịch giá một chiều cho 1 người lớn từ TP. Hồ Chí Minh (SGN) đến Huế (HUI) và Đà Nẵng (DAD) trong tháng 1/2027. Mặc định ưu tiên ngày **11–31/01**. Hai hãng được theo dõi là Vietjet Air và Vietnam Airlines.
+
+## Xem và chạy
+
+Chạy `python3 dev.py` với Python 3.12, mở http://localhost:3000. Máy chủ chỉ cần thư viện chuẩn. Khi triển khai trên Vercel, import repo với cấu hình trong [vercel.json](vercel.json), không cần khóa API. Vercel phục vụ thư mục `public` và hàm `GET /api/fares`. Nhánh `fare-data` dành cho dữ liệu, tắt tự động deploy nhánh này.
+
+Chọn ngày trên lịch để so sánh giá, xem tư vấn và đặt ngưỡng. Chữ k biểu thị nghìn đồng, tr biểu thị triệu đồng. Màu tím kèm sao đánh dấu giá thấp nhất trong khoảng đang chọn. Nhóm giá tốt và cao dựa trên các phân vị 1/3 và 2/3 của giá theo ngày. Ô trống biểu thị thiếu báo giá phù hợp. Hai lựa chọn có cùng giá sẽ ưu tiên ngày sớm hơn.
+
+Giá **chưa gồm thuế, phí, hành lý mua thêm hoặc chi phí đi từ Đà Nẵng về Huế**. Luôn kiểm tra điều kiện vé, giờ bay và tổng tiền tại bước đặt vé. Website không thực hiện giao dịch.
+
+## Thu thập và tiền xử lý
+
+- [BestPrice đi Huế](https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-hue) và [BestPrice đi Đà Nẵng](https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-da-nang) cung cấp lịch giá cơ bản. Hàm thu thập gọi lịch công khai cho 4 cặp chặng và hãng, lấy trường price_last. Đây là nguồn tổng hợp có thể thay đổi định dạng hoặc cập nhật trễ. Thời gian hiển thị là lúc kiểm tra nguồn. Không bảo đảm giá còn bán.
+- Kiểm tra ngày, chặng, hành khách, số hiệu và hãng. Loại giá thiếu hoặc sai định dạng. Tách chuyến Pacific Airlines (BL) mang mã VN và chỉ hiện khi bật tùy chọn. Không suy ra hết chỗ khi thiếu dữ liệu. Loại ngày đã qua và ngày hiện tại theo giờ Việt Nam.
+- Màn hình lấy dữ liệu khi mở, kiểm tra lại sau mỗi 15 phút, có bộ nhớ đệm. Khi cập nhật thất bại, dùng bản lưu theo hãng và ghi chú trạng thái. Giá trực tuyến không nhất thiết trùng với lần chốt dữ liệu nền.
+- [GitHub Actions](.github/workflows/track.yml) cập nhật kho dữ liệu 4 lần mỗi ngày trong tháng 12 và tháng 1, bỏ qua thu thập từ 31/01/2027. Lịch dự kiến theo giờ Việt Nam là 01:17, 07:17, 13:17 và 19:17. Mỗi ngày giữ đợt cuối thành công cho từng hãng và chặng. Khi nguồn gặp sự cố toàn bộ, giữ kho cũ. Máy chủ đọc archive.json của nhánh fare-data ở repo công khai datn19/model2027, dự phòng bằng data/. Đặt USE_ARCHIVE=1 để đọc nhánh này khi chạy local.
+- Theo dõi ngưỡng trong ứng dụng dùng localStorage và thông báo khi trang đang mở. Nút Google Flights dẫn tới tìm kiếm cụ thể. Để nhận email, đăng nhập và bật [Theo dõi giá](https://www.google.com/travel/flights/saves?hl=vi&gl=VN&curr=VND) trên tài khoản của bạn. Hai cơ chế tách biệt.
+
+## Dự báo giá thấp nhất
+
+Mục tiêu là mức thấp nhất trong các lần ghi nhận **từ hôm nay đến 7 ngày sau**, tối đa tới ngày trước lúc bay, cho cùng chặng, hãng và ngày khởi hành. Số hiệu chuyến có thể thay đổi. Không suy ra đáy trong cả vòng đời bán vé.
+
+Mô hình ban đầu dùng [dữ liệu Traveloka chặng SGN–DAD của AirScience](https://github.com/AnhThy3447/AirScience_DS108/tree/c9f30c260324df1f1f6a8179f27281980d30002f) tháng 4–5/2025 do nhóm nghiên cứu thu thập. Khi huấn luyện, tải CSV gốc theo phiên bản cố định, kiểm tra checksum rồi lưu riêng trong .cache. Repo này chỉ chứa mô hình và kết quả tổng hợp của thí nghiệm lịch sử. Có 11.782 báo giá hợp lệ trong 33 ngày, tạo được 674 mẫu đủ chuỗi. Không trộn trực tiếp mức giá tiền của Traveloka với giá cơ bản BestPrice. Việc chuyển tỷ lệ giảm giữa các nguồn vẫn có thể gây sai lệch.
+
+Mỗi đặc trưng chỉ sử dụng thông tin đã có tại thời điểm tư vấn. Các đặc trưng gồm hãng, chặng, số ngày còn lại, cuối tuần, giá tương đối so với các ngày khác, giá của hãng còn lại, thay đổi so với hôm trước và đáy gần nhất. Bỏ mẫu thiếu bất kỳ quan sát ngày nào trong cửa sổ nhãn.
+
+- Random Forest và Extra Trees học đồng thời tỷ lệ tiết kiệm đến đáy, biến cố giảm ít nhất 5%, biến động ngày kế tiếp và thời gian đến đáy khi giảm mạnh.
+- Rừng phân vị lấy phân phối thực nghiệm ở các lá của 64 cây Random Forest. Dùng trung vị của tỷ lệ tiết kiệm để ước lượng đáy, kèm khoảng phân vị 10–90%. Giá hiển thị làm tròn đến 1.000 đồng. Ngày đáy nếu giảm mạnh là trung bình có điều kiện, không phải ngày chắc chắn sẽ có ưu đãi.
+- Quy tắc đợi một ngày áp dụng khi còn trên 3 ngày, giá không thuộc 20% rẻ nhất của hãng, mức giảm kỳ vọng từ 3,5%, xác suất giảm từ 5% đạt ít nhất 35% và dự báo giá ngày mai tăng dưới 1%. Đây là các ngưỡng thực nghiệm. Ngoài phạm vi ngày của tập huấn luyện, giao diện cảnh báo khi gợi ý theo dõi.
+- Hệ thống huấn luyện lại khi chạy cập nhật. Các nhãn tháng 1/2027 chỉ được dùng khi đủ thời gian quan sát. Trước đó, kết quả Huế là suy rộng từ Đà Nẵng. Cận Tết 2027 và giá gốc khác nguồn có thể gây sai số lớn.
+
+## Kiểm thử theo thời gian
+
+Mỗi ngày kiểm thử, huấn luyện lại với các mẫu có cửa sổ nhãn kết thúc **trước** ngày đó, bắt đầu khi đủ 70 mẫu. Đánh giá trên 378 tình huống thuộc 20 ngày từ 20/04 đến 09/05/2025, cùng chặng SGN–DAD. Các cửa sổ có thể chồng lấp nên số tình huống không tương đương số thí nghiệm độc lập. Kết quả là kiểm thử phát triển, chưa có tập xác nhận độc lập tháng 1/2027.
+
+| Ước lượng đáy | MAE (₫) | RMSE (₫) | Brier giảm ≥5% | Tiết kiệm bình quân so với mua ngay (₫) |
+|---|---:|---:|---:|---:|
+| Rừng phân vị | 79.179 | 143.974 | 0,2308 | 6.381 |
+| Random Forest | 82.129 | 137.951 | 0,2308 | 6.381 |
+| Extra Trees | 84.821 | 141.266 | 0,2453 | 6.310 |
+| Giá hiện tại | 75.474 | 166.482 | 0,2804 | 0 |
+
+MAE là sai số tuyệt đối trung bình. RMSE phạt lỗi lớn nặng hơn. Brier đo sai số bình phương xác suất. Cả ba càng thấp càng tốt. Giữ giá hiện tại thắng về MAE. Rừng phân vị giảm RMSE và bao phủ 80,7% số đáy bằng khoảng phân vị 10–90%. Chính sách dùng Random Forest đề xuất đợi 121/378 lần, giả định sau đó mua vào ngày kế tiếp. Giá mua cao hơn đáy biết trước trung bình 69.094₫. Xem đánh giá mới trong trang Mô hình. Không dùng kết quả này làm cam kết lợi nhuận hay độ chính xác cho chặng Huế.
+
+## Tái lập
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/requirements.txt
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m scripts.update --offline
+.venv/bin/python -m scripts.update
+python3 -m scripts.watch
+```
+
+Tùy chọn --offline giữ lịch đã lưu, vẫn tải bộ dữ liệu lịch sử ở lần huấn luyện đầu tiên. Thêm --skip-training để chỉ tạo bản lưu từ mô hình có sẵn. Lệnh watch so sánh giá 11–31/01 với lần kiểm tra trước và ghi trạng thái cục bộ trong .cache/monitor.json. Không lưu thông tin đăng nhập. Khi chạy trong môi trường CI, lệnh update --archive đường_dẫn đọc và cập nhật kho JSON chứa lịch sử và mô hình.
+
+## Nghiên cứu
+
+[IATA về Dynamic Offers](https://www.iata.org/en/programs/airline-distribution/retailing/dynamic-offers/) mô tả định giá theo thị trường và cách kết hợp dịch vụ. [Bài nghiên cứu về quản trị hạng đặt chỗ](https://doi.org/10.1287/trsc.33.2.192) trình bày quyết định về mức giá và thời điểm đóng hạng vé. [Etzioni và cộng sự](https://doi.org/10.1145/956750.956767) nghiên cứu quyết định mua hay trì hoãn từ chuỗi giá. [Google Flights](https://blog.google/products-and-platforms/products/travel/google-flights-find-deals/) hướng dẫn theo dõi giá khi đã đăng nhập. Các cơ chế này giải thích vì sao giá biến động. Không có quyền truy cập thuật toán nội bộ, số ghế trống hay lịch khuyến mãi riêng của hai hãng.
+
+Phông chữ Be Vietnam Pro được phân phối theo [SIL OFL](public/fonts/OFL.txt).

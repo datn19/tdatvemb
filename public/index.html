@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <title>Vé Về • Giá vé từ TP. Hồ Chí Minh</title>
+    <meta
+      name="description"
+      content="Theo dõi vé tháng 1/2027 đi Huế, Đà Nẵng của Vietjet Air và Vietnam Airlines. So sánh giá và dự báo thời điểm mua."
+    />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link
+      rel="preload"
+      href="/fonts/vn-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script src="/scene.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a href="#gia" class="brand"
+          ><img src="/mark.svg" width="37" height="37" alt="" />Vé<span
+            >Về</span
+          ></a
+        >
+        <nav aria-label="Điều hướng">
+          <a href="#gia" data-page="gia"
+            ><i data-icon="calendar"></i>Lịch giá</a
+          >
+          <a href="#theo-doi" data-page="theo-doi"
+            ><i data-icon="bell"></i>Theo dõi<span id="count"></span
+          ></a>
+          <a href="#mo-hinh" data-page="mo-hinh"
+            ><i data-icon="chart"></i>Mô hình</a
+          >
+        </nav>
+        <div class="sync">
+          <span id="status" aria-live="polite">Đang tải giá vé…</span>
+          <button
+            id="refresh"
+            title="Kiểm tra cập nhật"
+            aria-label="Kiểm tra cập nhật"
+          >
+            <i data-icon="refresh"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="app">
+      <div class="loading">Đang mở lịch giá…</div>
+    </main>
+    <div class="wrap" id="footer"></div>
+    <dialog id="dialog" aria-labelledby="d-title"></dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+.cache
+.venv
+__pycache__
+**/__pycache__/
+tests
+scripts
+.github
+dev.py
+*.md

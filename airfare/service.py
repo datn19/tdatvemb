@@ -10,10 +10,13 @@ from threading import Lock
 from urllib.request import urlopen
 
 from airfare.model import FEATURES, Panel, forecast, group_latest
+from airfare.pricing import price_quote
 from airfare.source import collect, now_vn, read_csv
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-ARCHIVE = "https://raw.githubusercontent.com/datn19/model2027/fare-data/"
+# Vercel updates the slug when a connected repository is renamed.
+SLUG = "tdat_vemb" if os.getenv("VERCEL_GIT_REPO_SLUG") == "tdat_vemb" else "model2027"
+ARCHIVE = f"https://raw.githubusercontent.com/datn19/{SLUG}/fare-data/"
 LOCK = Lock()
 CACHE = {}
 
@@ -42,7 +45,7 @@ def load_archive():
             or not 1 <= len(model["trees"]) <= 128
         ):
             raise ValueError("Incompatible archive")
-        return rows, model, True
+        return rows, model if model.get("version") == 2 else bundle()[1], True
     except (KeyError, ValueError, TypeError, OSError):
         return (*bundle(), False)
 
@@ -65,10 +68,12 @@ def assemble(rows, model, now, missing=(), mode="saved", archive=False):
             or date.fromisoformat(row["depart"]) <= now.date()
         ):
             continue
+        prediction = forecast(panel, row, model)
         quotes.append(
             {
                 **row,
-                "forecast": forecast(panel, row, model),
+                "forecast": prediction,
+                "pricing": price_quote(row, prediction),
                 "history": history.get(group + "-" + row["depart"], [])
                 if row["operator"] == row["air"]
                 else [],

@@ -104,6 +104,7 @@ class Panel:
                     "dest": key[0],
                     "tomorrow": ahead[0],
                     "floor": floor,
+                    "path": [p / price - 1 for p in ahead],
                     "x": self.features(key, seen),
                     "y": [saving, drop, ahead[0] / price - 1, best_step],
                 }
@@ -121,9 +122,7 @@ def wait_signal(x, pred):
     )
 
 
-def infer(trees, x):
-    totals = [0.0] * 4
-    distribution = defaultdict(float)
+def leaf_nodes(trees, x):
     for nodes in trees:
         index = 0
         for _ in range(8):
@@ -133,7 +132,23 @@ def infer(trees, x):
             index = left if x[feature] <= threshold else right
         else:
             raise ValueError("Malformed tree")
-        leaf = nodes[index]
+        yield nodes[index]
+
+
+def daily_changes(trees, x, n):
+    """At each lead, average only leaves with real labels for that specific day."""
+    sums, counts = [0] * n, [0] * n
+    for leaf in leaf_nodes(trees, x):
+        for i, value in enumerate(leaf[6][:n] if len(leaf) > 6 else []):
+            sums[i] += value
+            counts[i] += 1
+    return [total / count / 100000 for total, count in zip(sums, counts) if count]
+
+
+def infer(trees, x):
+    totals = [0.0] * 4
+    distribution = defaultdict(float)
+    for leaf in leaf_nodes(trees, x):
         totals = [a + b for a, b in zip(totals, leaf[1:5])]
         for bucket, weight in leaf[5]:
             distribution[bucket] += weight
@@ -164,6 +179,10 @@ def forecast(panel, row, model):
 
     return {
         "horizon": n,
+        "daily": [
+            max(1000, round(price * (1 + delta) / 1000) * 1000)
+            for delta in daily_changes(model["trees"], x, n)
+        ],
         "floor": fare(typical),
         "low": fare(high),
         "high": fare(low),

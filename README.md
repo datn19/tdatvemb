@@ -1,4 +1,6 @@
-# VéVề
+# VéVề · tdat_vemb
+
+[Trang đang chạy trên Vercel](https://tdat-vemb.vercel.app/) · Tự triển khai khi đẩy lên main.
 
 Lịch giá một chiều cho 1 người lớn từ TP. Hồ Chí Minh (SGN) đến Huế (HUI) và Đà Nẵng (DAD) trong tháng 1/2027. Mặc định ưu tiên ngày **11–31/01**. Hai hãng được theo dõi là Vietjet Air và Vietnam Airlines.
 
@@ -8,7 +10,20 @@ Chạy `python3 dev.py` với Python 3.12, mở http://localhost:3000. Máy ch�
 
 Chọn ngày trên lịch để so sánh giá, xem tư vấn và đặt ngưỡng. Chữ k biểu thị nghìn đồng, tr biểu thị triệu đồng. Màu tím kèm sao đánh dấu giá thấp nhất trong khoảng đang chọn. Nhóm giá tốt và cao dựa trên các phân vị 1/3 và 2/3 của giá theo ngày. Ô trống biểu thị thiếu báo giá phù hợp. Hai lựa chọn có cùng giá sẽ ưu tiên ngày sớm hơn.
 
-Giá **chưa gồm thuế, phí, hành lý mua thêm hoặc chi phí đi từ Đà Nẵng về Huế**. Luôn kiểm tra điều kiện vé, giờ bay và tổng tiền tại bước đặt vé. Website không thực hiện giao dịch.
+**Tổng tiền trên lịch là ước tính gồm thuế và phí cơ bản** cho một người lớn xuất vé trực tuyến ở thời điểm lấy giá. Hai nút hãng mở mẫu tra cứu tại Vietjet và Vietnam Airlines, gửi chặng, ngày và thông tin một chiều theo từng trang. Hãng có thể yêu cầu bạn chọn lại. Luôn xem tổng tiền, chỗ trống và điều kiện trước khi mua. Ứng dụng không thực hiện giao dịch.
+
+## Đối chiếu tổng tiền và hạng vé
+
+- [Biểu phí Vietjet](https://www.vietjetair.com/vi/pages/phi-va-le-phi-1578483039924) ghi phí dịch vụ hệ thống 215.000 ₫ và phân phối 50.000 ₫ trước VAT, phí hành khách 99.000 ₫ từ SGN và an ninh 18.181 ₫. Tính phí hệ thống một lần.
+- [Phụ thu Vietnam Airlines](https://www.vietnamairlines.com/vn/vi/buy-tickets-other-products/fare-conditions/taxes-fee-charges-surcharges/vietnam-airlines-surcharges) là 450.000 ₫ đã gồm thuế. Thêm 100.000 ₫ phí hành khách từ SGN và 18.181 ₫ an ninh. Hai hãng hiện niêm yết phí hành khách khác nhau. Chưa tính phụ thu theo kênh, thời điểm và dịch vụ mua thêm.
+- [Thuế nội địa](https://www.vietnamairlines.com/vn/vi/buy-tickets-other-products/fare-conditions/taxes-fee-charges-surcharges/passenger-service-charges-security-screening-service-charges-and-value-added-tax) tính theo ngày xuất vé. Mã dùng VAT 8% hết năm 2026, giả định 10% từ 01/01/2027. Chỉ tính trên giá gốc và phần dịch vụ chưa có VAT. Các biểu phí tra cứu ngày 23/12/2026 được lưu ở airfare/pricing.py. Kiểm tra lại nếu hãng cập nhật.
+- API giữ price và forecast theo giá gốc. pricing chứa từng khoản và tổng ước tính. Ngưỡng theo dõi mới trên web tính theo tổng này. Mốc cũ vẫn dùng giá gốc cho đến khi lưu lại.
+- [Vietjet](https://www.vietjetair.com/vi/pages/dieu-kien-ve-1641466500765) có Eco, Deluxe và SkyBoss. [Vietnam Airlines](https://www.vietnamairlines.com/vn/vi/buy-tickets-other-products/fare-conditions/fare-types) có phổ thông và phổ thông đặc biệt tùy chuyến. Không liệt kê thương gia. Lịch tổng hợp chỉ có một giá tối thiểu mỗi hãng và ngày, không xác minh hạng đang mở bán. Bạn có thể điền tổng tiền từng hạng lấy từ hãng để so sánh riêng, dữ liệu này chỉ giữ trong bộ nhớ trang tối đa 15 phút.
+- Gợi ý xếp theo chi phí có thuế, hành lý và tiền đi tiếp. Mặc định chọn đúng ngày và sân bay. Tùy chọn ±3 ngày vẫn giữ giới hạn kỳ đang xem. Nhập tiền xe để so cả hai sân bay khi về Huế. Nếu bằng tiền, ưu tiên gần ngày yêu cầu rồi đến Huế. Gói 20 kg Vietjet giả định mua kèm Eco với giá 200.000 ₫ trước VAT. Deluxe và SkyBoss đã gồm tối thiểu 20 kg. [Phổ thông Vietnam Airlines nội địa](https://www.vietnamairlines.com/vn/vi/travel-information/baggage/baggage-allowance-checked-baggage) thường có 23 kg. Không suy ra hành lý của chuyến liên danh. Khi mất nguồn, so sánh bản lưu trong ngày và tạm dừng khuyến nghị mua.
+
+## Dự báo theo ngày mua
+
+Mỗi lá lưu thêm mức thay đổi tương đối trung bình trên các mẫu huấn luyện ở từng ngày +1 đến +7, bỏ ngày sau hoặc trùng ngày bay. Lấy trung bình các cây có quan sát ở ngày đó. Biểu đồ dùng VAT của từng ngày mua. Đáy và khoảng phân vị dùng biểu phí ở ngày lấy giá. Đáy trung vị của cả kỳ có thể thấp hơn mọi điểm trên đường trung bình. Kiểm thử cuốn chiếu ở Đà Nẵng năm 2025 cho sai số ngày +1 là 58.964 ₫ trên 378 mẫu, ngày +7 là 161.573 ₫ trên 184 mẫu. Giữ giá hiện tại lần lượt sai 51.907 ₫ và 160.774 ₫. Xem số liệu ở cả bảy mốc trong mục Mô hình. Phần xếp hạng theo sở thích chưa được kiểm thử với dữ liệu hành vi người dùng.
 
 ## Thu thập và tiền xử lý
 
@@ -53,6 +68,7 @@ python3 -m venv .venv
 .venv/bin/python -m scripts.update --offline
 .venv/bin/python -m scripts.update
 python3 -m scripts.watch
+node --test tests/planner.test.js
 ```
 
 Tùy chọn --offline giữ lịch đã lưu, vẫn tải bộ dữ liệu lịch sử ở lần huấn luyện đầu tiên. Thêm --skip-training để chỉ tạo bản lưu từ mô hình có sẵn. Lệnh watch so sánh giá 11–31/01 với lần kiểm tra trước và ghi trạng thái cục bộ trong .cache/monitor.json. Không lưu thông tin đăng nhập. Khi chạy trong môi trường CI, lệnh update --archive đường_dẫn đọc và cập nhật kho JSON chứa lịch sử và mô hình.

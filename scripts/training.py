@@ -13,7 +13,7 @@ from urllib.request import urlopen
 import numpy as np
 from sklearn.ensemble import ExtraTreesRegressor, RandomForestRegressor
 
-from airfare.model import FEATURES, Panel, infer, wait_signal
+from airfare.model import FEATURES, Panel, daily_changes, infer, wait_signal
 from airfare.source import read_csv
 
 SOURCE = "https://raw.githubusercontent.com/AnhThy3447/AirScience_DS108/c9f30c260324df1f1f6a8179f27281980d30002f/Data/Bronze_layer/DAD.csv"
@@ -63,16 +63,26 @@ def export(forest, rows):
     for t, bootstrap in zip(forest.estimators_, forest.estimators_samples_):
         leaves = t.apply(x)
         counts = {}
+        paths = {}
         for i in bootstrap:
             counts.setdefault(leaves[i], Counter())[round(rows[i]["y"][0] * 10000)] += 1
+            steps = paths.setdefault(leaves[i], [])
+            for j, delta in enumerate(rows[i].get("path", ())):
+                if len(steps) == j:
+                    steps.append([0, 0])
+                steps[j][0] += delta
+                steps[j][1] += 1
         tr = t.tree_
         nodes = []
         for i, f in enumerate(tr.feature):
             if f < 0:
                 hist = counts[i]
                 weights = [[k, round(v / hist.total(), 9)] for k, v in hist.items()]
+                curve = [round(total / n * 100000) for total, n in paths[i]]
                 nodes.append(
-                    [-1] + [round(float(x), 8) for x in tr.value[i].ravel()] + [weights]
+                    [-1]
+                    + [round(float(x), 8) for x in tr.value[i].ravel()]
+                    + [weights, curve]
                 )
             else:
                 nodes.append(
@@ -112,6 +122,7 @@ def backtest(samples, test_from=None):
     """Expanding training window. Purge all labels that have not fully matured."""
     outcomes = {"QRF": [], "RF": [], "ET": [], "Now": []}
     covered = []
+    path_errors = {}
     dates = []
     for day in sorted({r["origin"] for r in samples}):
         if test_from and day < test_from:
@@ -131,6 +142,16 @@ def backtest(samples, test_from=None):
                 trees = export(forest, train)
                 for row in test:
                     vals, (lo, med, hi) = infer(trees, row["x"])
+                    path = row.get("path", [])
+                    for step, (observed, estimated) in enumerate(
+                        zip(path, daily_changes(trees, row["x"], len(path))), 1
+                    ):
+                        path_errors.setdefault(step, []).append(
+                            (
+                                abs(estimated - observed) * row["price"],
+                                abs(observed) * row["price"],
+                            )
+                        )
                     # Same decision policy as RF. Only the floor point estimate changes.
                     outcomes["QRF"].append((row, [med, *vals[1:], vals[0]]))
                     covered.append(lo <= round(row["y"][0], 4) <= hi)
@@ -140,6 +161,15 @@ def backtest(samples, test_from=None):
         return None
     return {
         "n": len(outcomes["Now"]),
+        "daily": [
+            {
+                "day": step,
+                "n": len(err),
+                "mae": round(np.mean([x[0] for x in err])),
+                "baseline": round(np.mean([x[1] for x in err])),
+            }
+            for step, err in sorted(path_errors.items())
+        ],
         "coverage": round(float(np.mean(covered)), 3),
         "folds": len(dates),
         "start": dates[0],
@@ -160,6 +190,7 @@ def train():
         backtest(past + current, min(r["origin"] for r in current)) if current else None
     )
     model = {
+        "version": 2,
         "features": FEATURES,
         "sourceRows": len(raw),
         "days": len({r[3] for r in raw}),

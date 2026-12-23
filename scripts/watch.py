@@ -1,9 +1,11 @@
 """Check minima within the 11–31 January window and keep local monitoring state."""
 
 import json
+from datetime import date
 from pathlib import Path
 
 from airfare.model import group_latest
+from airfare.pricing import estimate
 from airfare.service import bundle
 from airfare.source import collect, now_vn, read_csv, serialize
 
@@ -23,7 +25,13 @@ def minima(rows, today):
     for group, values in groups.items():
         lowest = min(r["price"] for r in values)
         days = sorted({r["depart"] for r in values if r["price"] == lowest})
-        output[group] = {"price": lowest, "days": days}
+        output[group] = {
+            "price": lowest,
+            "days": days,
+            "estimatedTotal": estimate(
+                group.split("-")[1], lowest, date.fromisoformat(today)
+            )["total"],
+        }
     return output
 
 
@@ -49,7 +57,10 @@ def check():
             if any(d > stamp.date().isoformat() and d not in seen for d in old["days"]):
                 continue
         if old and (
-            old["price"] != entry["price"] or set(entry["days"]) - set(old["days"])
+            old["price"] != entry["price"]
+            or old.get("estimatedTotal", entry["estimatedTotal"])
+            != entry["estimatedTotal"]
+            or set(entry["days"]) - set(old["days"])
         ):
             changes[group] = {"previous": old, "current": entry}
         latest[group] = entry

@@ -58,10 +58,11 @@ const weekday = (day) => weekdays[new Date(iso(day)).getUTCDay()];
 const vnd = (n) => n.toLocaleString("vi-VN") + " ₫";
 const compact = (n) =>
   n >= 1e6
-    ? (n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 3 }) + "tr"
-    : (n / 1000).toLocaleString("vi-VN") + "k";
+    ? (n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + "tr"
+    : Math.round(n / 1000) + "k";
 const stamp = (d) => d.slice(11, 16) + " · " + fmtDay(d);
-const byPrice = (a, b) => a.price - b.price || a.depart.localeCompare(b.depart);
+const byPrice = (a, b) =>
+  a.pricing.total - b.pricing.total || a.depart.localeCompare(b.depart);
 const keyOf = (q) => q.dest + "-" + q.air + "-" + dayOf(q);
 const ext = (url, label, cls = "link") =>
   `<a class="${cls}" href="${url}" target="_blank" rel="noopener noreferrer">${label}${icon("open", 16)}</a>`;
@@ -114,6 +115,7 @@ const match = (watch) =>
     (q) => keyOf(q) === watch.id && q.operator === watch.operator,
   );
 const stale = (q) =>
+  data.mode === "saved" ||
   Date.now() - Date.parse(q.at) > 6 * 3600000 ||
   q.at.slice(0, 10) !== today() ||
   data.missing.includes(q.dest + "-" + q.air);
@@ -190,7 +192,7 @@ function render() {
   $("app").innerHTML =
     page === "gia" ? home() : page === "theo-doi" ? tracking() : modelPage();
   $("footer").innerHTML =
-    `<footer><span>© VéVề 2027 · Giờ Việt Nam (UTC+7)</span><span>Nguồn giá &nbsp; ${ext("https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-hue", "BestPrice · Huế")} &nbsp; ${ext("https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-da-nang", "Đà Nẵng")}</span></footer>`;
+    `<footer><span>© VéVề 2027 · tdat_vemb · Giờ Việt Nam (UTC+7)</span><span>Nguồn giá &nbsp; ${ext("https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-hue", "BestPrice · Huế")} &nbsp; ${ext("https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-da-nang", "Đà Nẵng")}</span></footer>`;
 }
 function home() {
   const other = dest === "HUI" ? "DAD" : "HUI",
@@ -199,12 +201,7 @@ function home() {
     alt = cheapest(other);
   if (selected === null || iso(selected) <= today())
     selected = best ? dayOf(best) : 11;
-  const q = list.find((r) => dayOf(r) === selected);
-  const sameDay = quotes(other).find((r) => dayOf(r) === selected);
-  const delta =
-    sameDay && q && !stale(q) && !stale(sameDay)
-      ? (q.price - sameDay.price) * (dest === "HUI" ? 1 : -1)
-      : null;
+  const q = currentQuote();
   return `<section class="hero ${dest}">
     <div class="scene">${scene(dest === "HUI")}</div>
     <div class="heroText">
@@ -225,22 +222,24 @@ function home() {
       <button data-action="range" class="select" aria-label="Chọn khoảng ngày bay">${icon("calendar", 16)}${range()}${icon("down", 14)}</button>
       <button data-action="filter" class="select" aria-label="Lọc theo hãng bay">${icon("sliders", 16)}${airlines[carrier] || "Cả hai hãng"}${icon("down", 14)}</button>
       </div></div>
-      <div class="legend"><span><i class="sample cheap"></i>Rẻ nhất</span><span><i class="sample good"></i>Giá tốt</span><span><i class="sample higher"></i>Giá cao</span><span class="unit">VND · Chưa gồm thuế phí</span></div>
+      <div class="legend"><span><i class="sample cheap"></i>Rẻ nhất</span><span><i class="sample good"></i>Giá tốt</span><span><i class="sample higher"></i>Giá cao</span><span class="unit">Ước tính gồm thuế phí</span></div>
       ${calendar(list, best)}
       <div class="cal-foot">${icon("info", 16)}<span>${
         !best
           ? "Chưa có giá cho lựa chọn này."
-          : `Giá thấp nhất trong kỳ <strong>${vnd(best.price)}</strong> vào ${list
-              .filter((r) => inRange(r) && r.price === best.price)
+          : `Tổng thấp nhất ước tính <strong>${vnd(best.pricing.total)}</strong> vào ${list
+              .filter(
+                (r) => inRange(r) && r.pricing.total === best.pricing.total,
+              )
               .map((r) => fmtDay(r.depart))
               .join(", ")}.`
       }</span></div>
     </section>
     <aside class="card detail" id="detail">${detail(q)}</aside>
   </div>
-  ${compare(delta)}
-  ${alt ? `<button class="card alternative" data-dest="${other}">${icon("swap", 20)} <span>Bay đến <b>${cities[other]}</b> từ <strong>${vnd(alt.price)}</strong> · ${fmtDay(alt.depart)}/2027</span>${icon("arrow", 20)}</button>` : ""}
-  <div class="explain">${icon("info")}<span>Giá cơ bản một chiều cho 1 người lớn, chưa tính thuế, phí và dịch vụ mua thêm. Dự báo dựa trên các lần ghi nhận giá, có thể bỏ lỡ khuyến mãi ngắn. <a href="#mo-hinh">Xem độ chính xác</a></span></div>`;
+  ${compare()}<div class="insights">${plot(q)}${suggestions()}</div>
+  ${alt ? `<button class="card alternative" data-dest="${other}">${icon("swap", 20)} <span>Bay đến <b>${cities[other]}</b> từ <strong>${vnd(alt.pricing.total)}</strong> · ${fmtDay(alt.depart)}/2027</span>${icon("arrow", 20)}</button>` : ""}
+  <div class="explain">${icon("info")}<span>Tổng ước tính một chiều cho 1 người lớn gồm thuế và phí cơ bản. Chưa có xác nhận chỗ và giá từng hạng từ hãng. Dự báo dựa trên các lần ghi nhận giá, có thể bỏ lỡ khuyến mãi ngắn. <a href="#mo-hinh">Xem độ chính xác</a></span></div>`;
 }
 function calendar(list, best) {
   const days = Array.from({ length: 31 }, (_, i) =>
@@ -248,7 +247,7 @@ function calendar(list, best) {
   );
   const sorted = days
     .filter((q) => q && inRange(q))
-    .map((q) => q.price)
+    .map((q) => q.pricing.total)
     .sort((a, b) => a - b);
   const good = sorted[Math.floor(sorted.length * 0.33)],
     high = sorted[Math.floor(sorted.length * 0.67)];
@@ -261,17 +260,17 @@ function calendar(list, best) {
         const tier =
           !q || outside
             ? ""
-            : q.price === best?.price
+            : q.pricing.total === best?.pricing.total
               ? "cheap"
-              : q.price <= good
+              : q.pricing.total <= good
                 ? "good"
-                : q.price >= high
+                : q.pricing.total >= high
                   ? "higher"
                   : "";
         const saved = watches.some((w) => w.dest === dest && w.day === day);
-        return `<button class="day ${tier} ${outside ? "outside" : ""}" data-day="${day}" ${expired ? "disabled" : ""} aria-pressed="${selected === day}" aria-label="Ngày ${day} tháng 1, ${q ? vnd(q.price) : "chưa có giá"}${outside ? ", ngoài khoảng đã chọn" : ""}">
+        return `<button class="day ${tier} ${outside ? "outside" : ""}" data-day="${day}" ${expired ? "disabled" : ""} aria-pressed="${selected === day}" aria-label="Ngày ${day} tháng 1, ${q ? vnd(q.pricing.total) : "chưa có giá"}${outside ? ", ngoài khoảng đã chọn" : ""}">
         <span>${day}${saved ? icon("bell", 13) : tier === "cheap" ? icon("star", 13) : ""}</span>
-        <strong>${q ? compact(q.price) : "—"}</strong></button>`;
+        <strong>${q ? compact(q.pricing.total) : "—"}</strong></button>`;
       })
       .join("")}</div>`;
 }
@@ -298,6 +297,13 @@ function recommendation(q) {
           "time",
           "caution",
         ];
+  if (f.wait && q.pricing.daily?.[0]?.total > q.pricing.total)
+    return [
+      "Cân nhắc mua sớm",
+      "Giá gồm thuế phí ngày mai có thể cao hơn. So sánh giờ bay trước khi quyết định.",
+      "time",
+      "caution",
+    ];
   if (f.extended && f.wait)
     return [
       "Theo dõi thêm",
@@ -321,10 +327,13 @@ function recommendation(q) {
       "circle",
       "buy",
     ];
-  if (q.price === cheapest()?.price && inRange(q))
+  if (
+    q.pricing.total === quotes(dest, "").find(inRange)?.pricing.total &&
+    inRange(q)
+  )
     return [
-      "Nên mua ngay",
-      "Giá đang thấp nhất trong khoảng đã chọn. Kiểm tra tổng tiền trước khi đặt.",
+      "Ưu tiên mua sớm",
+      `Rẻ nhất trong kỳ đã chọn. Tổng tiền chỉ cao hơn đáy ước tính ${vnd(q.pricing.total - q.pricing.floor)}.`,
       "circle",
       "buy",
     ];
@@ -335,52 +344,379 @@ function recommendation(q) {
     "buy",
   ];
 }
+const taxesUrl =
+  "https://www.vietnamairlines.com/vn/vi/buy-tickets-other-products/fare-conditions/taxes-fee-charges-surcharges";
+const sources = {
+  VJ: [
+    "https://www.vietjetair.com/vi/pages/dieu-kien-ve-1641466500765",
+    "https://www.vietjetair.com/vi/pages/phi-va-le-phi-1578483039924",
+  ],
+  VN: [
+    "https://www.vietnamairlines.com/vn/vi/buy-tickets-other-products/fare-conditions/fare-types",
+    taxesUrl + "/vietnam-airlines-surcharges",
+  ],
+};
+const taxTable =
+  taxesUrl +
+  "/passenger-service-charges-security-screening-service-charges-and-value-added-tax";
+const checkedBags =
+  "https://www.vietnamairlines.com/vn/vi/travel-information/baggage/baggage-allowance-checked-baggage";
+const direct = (q) => tripPlan.carrierUrl(q.air, q.dest, q.depart);
+const dailyQuotes = () => quotes(dest, "").filter((q) => dayOf(q) === selected);
+const currentQuote = () => {
+  const rows = dailyQuotes();
+  return rows.find((q) => q.air === (showAir || carrier)) || rows[0];
+};
+const dateKey = () => dest + "-" + selected;
+let showAir = "",
+  chartDay = 0;
+const preferences = { bag: false, span: 0, transfer: null };
+const manual = new Map();
+const userRates = () =>
+  (manual.get(dateKey()) || []).filter(
+    (row) => Date.now() - row.time < 15 * 60000,
+  );
+function offerList(active) {
+  const options = dailyQuotes();
+  return `<div class="fareList" aria-label="Giá hai hãng ngày ${pad(selected)}/01">${Object.keys(
+    airlines,
+  )
+    .map((air) => {
+      const q = options.find((q) => q.air === air),
+        isActive = q && q.air === active?.air;
+      const hidden =
+        !q &&
+        allQuotes().some(
+          (r) =>
+            r.dest === dest &&
+            dayOf(r) === selected &&
+            r.air === air &&
+            r.operator === "BL",
+        );
+      return `<button class="offer" data-air="${air}" aria-pressed="${!!isActive}" ${q ? "" : "disabled"}>
+      ${airline(q || { air })}<span>${q ? q.flight : hidden ? "Liên danh" : ""}</span>
+      <strong>${q ? vnd(q.pricing.total) : "Chưa có giá"}</strong>
+      <i>${isActive ? icon("check", 12) : ""}</i></button>`;
+    })
+    .join("")}</div>`;
+}
 function detail(q) {
   const date = `${weekday(selected)}, ${pad(selected)}/01/2027`;
+  const header = `<div class="heading"><h2>${date}</h2><button class="seeTiers" data-action="tiers">Hạng vé ${icon("down", 14)}</button></div>
+  ${offerList(q)}<div class="taxLine"><span>Ước tính gồm thuế phí</span>${q ? `<button data-fees="${keyOf(q)}">Chi tiết ${icon("info", 14)}</button>` : ""}</div>`;
   if (!q)
-    return `<h2>${date}</h2><div class="empty">${icon("calendar", 28)}<h3>Chưa có báo giá phù hợp</h3><p>Có thể nguồn giá chưa cập nhật hoặc chỉ có chuyến liên danh.</p><button class="secondary" data-action="filter">Chọn lại hãng bay</button></div>`;
+    return (
+      header +
+      `<div class="empty">${icon("calendar", 28)}<h3>Thiếu giá ngày này</h3><p>Chưa thể xác nhận còn vé. Bạn có thể kiểm tra trực tiếp trên hai hãng.</p>
+    ${Object.keys(airlines)
+      .map((air) =>
+        ext(
+          direct({ air, dest, depart: iso(selected) }),
+          airlines[air],
+          "secondary",
+        ),
+      )
+      .join(" ")}</div>`
+    );
   const [title, reason, symbol, style] = recommendation(q),
-    f = q.forecast;
-  return `<div class="heading"><h2>${date}</h2><button class="bell ${tracked(q) ? "saved" : ""}" data-watch="${keyOf(q)}" aria-label="${tracked(q) ? "Sửa theo dõi" : "Theo dõi giá"}">${icon("bell", 19)}</button></div>
-    <div class="price">${vnd(q.price)}</div>
-    <div class="flight">${airline(q)}<em></em>${q.flight}<small class="asof">${stamp(q.at)}</small></div>
-    <div class="advice ${style}"><h3>${icon(symbol, 21)} ${title}</h3><p>${reason}</p></div>
+    f = q.forecast,
+    p = q.pricing;
+  return (
+    header +
+    `<div class="advice ${style}"><h3>${icon(symbol, 21)} ${title}</h3><p>${reason}</p></div>
     ${
       f
         ? `<div class="stats">
-      <div><span>Đáy dự báo ${f.horizon} ngày <button class="info" aria-label="Giải thích dự báo" data-info="${keyOf(q)}">${icon("info", 15)}</button></span><strong>${vnd(f.floor)}</strong></div>
-      <div class="band"><span>Khoảng ước tính</span><strong>${f.low.toLocaleString("vi-VN")} – ${vnd(f.high)}</strong></div>
-      <div><span>Xác suất giảm từ 5%</span><strong>${f.drop}%</strong></div>
-    </div>
-    <div class="confidence">${icon("chart", 15)} ${f.extended ? "Ngoài khoảng huấn luyện" : !f.local ? (dest === "HUI" ? "Ước tính từ dữ liệu Đà Nẵng" : "Dùng lịch sử Đà Nẵng 2025") : "Đang học từ giá tháng 1"} · Thử nghiệm</div>`
+       <div><span>Đáy dự báo ${f.horizon} ngày <button class="info" aria-label="Giải thích dự báo" data-info="${keyOf(q)}">${icon("info", 15)}</button></span><strong>${vnd(p.floor)}</strong></div>
+       <div class="band"><span>Khoảng ước tính</span><strong>${p.low.toLocaleString("vi-VN")} – ${vnd(p.high)}</strong></div>
+       <div><span>Xác suất giá gốc giảm ≥ 5%</span><strong>${f.drop}%</strong></div></div>
+       <div class="confidence">${icon("chart", 15)} ${f.extended ? "Ngoài khoảng huấn luyện" : !f.local ? (dest === "HUI" ? "Suy rộng từ Đà Nẵng" : "Dữ liệu Đà Nẵng 2025") : "Đang học từ giá tháng 1"} · Thử nghiệm</div>`
         : "<p>Chưa có dự báo cho lựa chọn này.</p>"
     }
-    <div class="actions">${ext(booking(q), "Kiểm tra vé", "primary")}<button class="secondary" data-watch="${keyOf(q)}">${icon("bell", 17)}${tracked(q) ? "Đã lưu" : "Theo dõi"}</button></div>
-    <button data-info="${keyOf(q)}" class="more">Lịch sử và dự báo chi tiết ${icon("arrow", 15)}</button>`;
+    <div class="actions">${ext(direct(q), q.air === "VJ" ? "Mở Vietjet" : "Mở Vietnam Airlines", "primary")}<button class="secondary" data-watch="${keyOf(q)}">${icon("bell", 17)}${tracked(q) ? "Đã lưu" : "Theo dõi"}</button></div>
+    <button data-info="${keyOf(q)}" class="more">Lịch sử và dự báo chi tiết ${icon("arrow", 15)}</button>`
+  );
 }
-function compare(delta) {
-  const options = quotes(dest, "").filter((q) => dayOf(q) === selected);
-  return `<section class="card comparison"><div class="heading"><h2>So sánh hai hãng <span>· ${pad(selected)}/01</span></h2><button data-action="codeshare" role="switch" aria-checked="${codeshare}" class="toggle"><i></i>Gồm chuyến do Pacific Airlines khai thác</button></div>
-    <div class="pair">${Object.keys(airlines)
-      .map((air) => {
-        const q = options.find((r) => r.air === air);
-        return `<button class="offer" data-air="${air}" ${q ? "" : "disabled"}>${airline(q || { air })}<span>${q ? q.flight : ""}</span><strong>${q ? vnd(q.price) : "Chưa có giá"}</strong>${icon("arrow", 17)}</button>`;
-      })
-      .join("")}</div>
-    ${delta === null ? "" : `<p class="transfer">${icon("pin", 16)}<span>Ngày ${pad(selected)}/01, ${delta > 0 ? "giá đi Đà Nẵng thấp hơn " + vnd(delta) + ". So sánh khoản chênh này với chi phí đi tiếp về Huế." : delta === 0 ? "hai điểm đến có cùng giá cơ bản." : "giá đi Huế thấp hơn " + vnd(-delta) + " so với đi Đà Nẵng."}</span></p>`}
-    </section>`;
+function fees(q) {
+  const p = q.pricing;
+  const lines = [
+    ["Giá gốc BestPrice", p.base],
+    ["Phí hệ thống" + (q.air === "VN" ? " (đã có VAT)" : ""), p.system],
+    ["Phí phân phối", p.distribution],
+    [`VAT ${p.rate}% trên phần chịu thuế`, p.vat],
+    ["Phục vụ hành khách tại SGN", p.airport],
+    ["Soi chiếu an ninh", p.security],
+    ["Tổng ước tính", p.total],
+  ];
+  modal(
+    "Thuế và phí · " + q.flight,
+    `<p>SGN → ${q.dest} · Bay ${fmtDay(q.depart)} · Báo giá lúc ${stamp(q.at)}</p>
+ <div class="breakdown">${lines
+   .filter((r) => r[1])
+   .map(([k, v]) => `<div><span>${k}</span><b>${vnd(v)}</b></div>`)
+   .join("")}</div>
+ <p>Áp dụng cho 1 người lớn, mua trực tuyến, tính theo ngày xuất vé ${fmtDay(p.issued)}/${p.issued.slice(0, 4)}. Tạm tính VAT 8% đến 31/12/2026, 10% từ 01/01/2027. Phí sân bay theo bảng từng hãng.</p>
+ <p>Chưa tính phí dịch vụ tùy chọn, hành lý mua thêm hoặc phụ thu phát sinh. Hãng có thể điều chỉnh giá và làm tròn khác. Kiểm tra tổng tiền trước khi thanh toán.</p>
+ <div class="sources">${ext(sources[q.air][1], "Phí " + airlines[q.air])}${ext(taxTable, "Thuế nội địa")}</div>
+ <div class="actions">${ext(direct(q), "Kiểm tra tại hãng", "primary")}</div>`,
+  );
+}
+function extraBag() {
+  return (
+    dailyQuotes().find((q) => q.air === "VJ")?.pricing.extra20kg ??
+    (today() < "2027-01-01" ? 216000 : 220000)
+  );
+}
+function compare() {
+  const options = dailyQuotes();
+  const rows = userRates();
+  const ranked = tripPlan.rankClasses(rows, preferences.bag, extraBag());
+  const best = ranked[0];
+  return `<section class="card comparison" id="tiers"><div class="heading"><h2>Hạng vé đi ${cities[dest]} <span>· ${pad(selected)}/01/2027</span></h2>
+ <button data-action="codeshare" role="switch" aria-checked="${codeshare}" class="toggle"><i></i>Gồm chuyến do Pacific Airlines khai thác</button></div>
+ <p class="leadNote">Mỗi hãng có một mức giá thấp nhất từ lịch BestPrice. Hãy kiểm tra hạng còn bán và tổng tiền trên website hãng.</p>
+ <div class="pair">${Object.keys(airlines)
+   .map((air) => {
+     const q = options.find((v) => v.air === air);
+     return `<article class="catalog"><div class="catalogTitle">${airline(q || { air })}${q ? `<button data-fees="${keyOf(q)}">Từ ~${vnd(q.pricing.total)} ${icon("info", 14)}</button>` : "Chưa có giá"}</div>
+  <div class="classRows">${tripPlan.classes[air]
+    .map(([title, kg], i) => {
+      const input = ranked.find((t) => t.air === air && t.index === i);
+      return `<button class="tierRow" data-edit="${air}-${i}">
+      <span>${title}</span><small>${kg ? kg + " kg" : "Chưa gồm"}</small>
+      <b>${input ? vnd(input.price) : "Nhập giá"}</b></button>`;
+    })
+    .join("")}</div>
+  <div class="tierBottom">${ext(direct({ air, dest, depart: iso(selected) }), "Kiểm tra trên " + airlines[air], "secondary")}
+  ${ext(sources[air][0], "Điều kiện vé")}</div></article>`;
+   })
+   .join("")}</div>
+ <div class="catalogNote">${icon("info", 16)}<span>Cột kg là hành lý ký gửi tiêu chuẩn trên chuyến nội địa do hãng khai thác. Hạng đặc biệt tùy chuyến. Hãng có thể yêu cầu bạn chọn lại ngày và chặng. Giá tự nhập đã gồm thuế, được so sánh riêng trong 15 phút.</span></div>
+ ${
+   best
+     ? `<div class="manualResult"><span>${icon("circle", 18)} <strong>${ranked.length > 1 ? "Rẻ nhất trong " + ranked.length + " giá bạn nhập" : "Giá bạn nhập"}</strong></span><b>${airlines[best.air]} · ${best.label} · ${vnd(best.cost)}</b>
+ <small>${best.add ? "Đã cộng " + vnd(best.add) + " cho 20 kg ký gửi. " : ""}${ranked.length > 1 ? "Thấp hơn lựa chọn kế tiếp " + vnd(ranked[1].cost - best.cost) + "." : "Nhập thêm giá để so sánh."}</small><button data-action="clearRates">Xóa giá đã nhập</button></div>`
+     : ""
+ }
+ </section>`;
+}
+function editRate(code) {
+  const [air, idx] = code.split("-"),
+    index = Number(idx),
+    [name] = tripPlan.classes[air][index];
+  const rows = userRates(),
+    prev = rows.find((r) => r.air === air && r.index === index);
+  modal(
+    name,
+    `<p>${airlines[air]} · SGN → ${dest} · ${pad(selected)}/01/2027</p>
+ <form id="rateForm">
+ <label for="classPrice">Tổng tiền trên hãng, gồm thuế phí</label>
+ <div class="input"><input inputmode="numeric" type="number" min="1000" max="20000000" id="classPrice" step="1" required value="${prev?.price || ""}"> ₫</div>
+ <p>Nhập cho một người lớn, chưa cộng hành lý mua thêm. Giá chỉ dùng để so sánh hạng vé, không đưa vào mô hình. Đóng trang sẽ xóa giá này.</p>
+ <div class="actions"><button type="submit" class="primary">Lưu giá</button>${prev ? '<button type="button" id="forget" class="secondary">Bỏ giá</button>' : ""}</div></form>
+ <p>${ext(direct({ air, dest, depart: iso(selected) }), "Tra cứu trên " + airlines[air])}</p>`,
+  );
+  const key = dateKey();
+  const commit = (price) => {
+    const updated = rows.filter((r) => r !== prev);
+    if (price) updated.push({ air, index, price, time: Date.now() });
+    manual.set(key, updated);
+    if (price)
+      setTimeout(
+        () => {
+          if (
+            manual.get(key) === updated &&
+            page === "gia" &&
+            key === dateKey()
+          )
+            render();
+        },
+        15 * 60000 + 100,
+      );
+    $("dialog").close();
+    render();
+  };
+  $("rateForm").onsubmit = (e) => {
+    e.preventDefault();
+    commit(Number($("classPrice").value));
+  };
+  if (prev) $("forget").onclick = () => commit(null);
+  $("classPrice").focus();
+}
+function plot(q) {
+  if (!q || !q.pricing.daily?.length || q.at.slice(0, 10) !== today())
+    return `<section class="card comparison chart"><h2>Dự báo theo ngày mua</h2><p class="leadNote">Chưa đủ giá mới cho chặng này để vẽ dự báo. Chọn một hãng hoặc ngày khác.</p></section>`;
+  const p = q.pricing;
+  const points = [{ date: p.issued, total: p.total, rate: p.rate }, ...p.daily];
+  const values = points.map((r) => r.total);
+  const step = Math.max(
+    10000,
+    Math.ceil((Math.max(...values) - Math.min(...values)) / 30000) * 10000,
+  );
+  const min = Math.floor(Math.min(...values) / step) * step;
+  const span = Math.max(3, Math.ceil((Math.max(...values) - min) / step));
+  const x = (i) => (100 * i) / (points.length - 1),
+    y = (v) => 100 - ((v - min) / (step * span)) * 100;
+  const path = points.map(({ total }, i) => x(i) + "," + y(total)).join(" ");
+  const marks = Array.from({ length: span + 1 }, (_, i) => min + step * i);
+  if (chartDay >= points.length) chartDay = 0;
+  const error = data.model.historical.daily?.[Math.max(chartDay - 1, 0)];
+  return `<section class="card comparison chart" id="chart">
+ <div class="heading"><h2>Dự báo theo ngày mua</h2>${airline(q)}</div>
+ <p class="leadNote">Bay SGN → ${q.dest} ngày ${fmtDay(q.depart)} · ${stale(q) ? "Bản lưu " + stamp(q.at) : "Tổng ước tính"}</p>
+ <div class="chartValue" aria-live="polite">${pointLabel(points[chartDay], chartDay, p.total)}</div>
+ <div class="plot">
+ ${marks.map((v) => `<div class="tick" style="top:${y(v)}%"><span>${compact(v)}</span></div>`).join("")}
+ <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" class="curve">
+  <defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#554ade" stop-opacity=".21"/><stop offset="1" stop-color="#554ade" stop-opacity=".02"/></linearGradient></defs>
+  <polygon fill="url(#shade)" points="0,100 ${path} 100,100"/>
+  <polyline points="${path}" stroke="#554ade" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" fill="none"/></svg>
+ ${points.map(({ date, total }, i) => `<button aria-label="${fmtDay(date)} · ${vnd(total)}" aria-pressed="${chartDay === i}" data-point="${i}" style="left:${x(i)}%;--point:${y(total)}%"><i></i><span>${fmtDay(date)}</span></button>`).join("")}
+ </div>
+ <div class="chartLegend"><span><i></i>Giá hôm nay</span><span><i></i>Dự báo</span></div>
+ <p class="errorNote">${error ? errorText(error) : ""}</p>
+ <p class="leadNote">Đường biểu diễn giá trung bình dự báo từng ngày. Đáy là trung vị của các mức thấp nhất trong cả kỳ.${points.at(-1).rate !== p.rate ? " Biểu đồ tính VAT 10% từ 01/01, còn đáy giữ thuế suất hôm nay." : ""}</p></section>`;
+}
+function errorText(e) {
+  return `Ngày +${e.day} · Sai số trung bình ${vnd(e.mae)} so với ${vnd(e.baseline)} nếu giữ nguyên giá (Đà Nẵng 2025).`;
+}
+function pointLabel(point, i, base) {
+  const diff = point.total - base;
+  return `<span>${i ? "Mua " + fmtDay(point.date) : "Hôm nay"}</span><strong>${vnd(point.total)}</strong>${i ? `<b class="${diff > 0 ? "up" : "down"}">${diff ? (diff > 0 ? "+" : "−") + vnd(Math.abs(diff)) : "Giữ giá"}</b>` : ""}`;
+}
+function inspectPoint(b) {
+  const q = currentQuote(),
+    p = q?.pricing;
+  if (!p?.daily) return;
+  const i = Number(b.dataset.point);
+  chartDay = i;
+  const pt = i ? p.daily[i - 1] : { date: p.issued, total: p.total };
+  if (!pt) return;
+  $("chart").querySelector(".chartValue").innerHTML = pointLabel(
+    pt,
+    i,
+    p.total,
+  );
+  $("chart")
+    .querySelectorAll("[data-point]")
+    .forEach((el) => el.setAttribute("aria-pressed", el === b));
+  const e = data.model.historical.daily?.[Math.max(i - 1, 0)];
+  if (e) $("chart").querySelector(".errorNote").textContent = errorText(e);
+}
+function suggestions() {
+  const { bag, span, transfer } = preferences;
+  const cross = transfer !== null;
+  const pool = allQuotes().filter(
+    (q) => inRange(q) && (cross || q.dest === dest) && q.operator === q.air,
+  );
+  const live = pool.filter((q) => !stale(q));
+  const eligible = live.length
+    ? live
+    : pool.filter((q) => q.at.slice(0, 10) === today());
+  const choices = tripPlan.rank(eligible, iso(selected), preferences);
+  const winner = choices[0],
+    q = winner?.q;
+  const next = choices.find((r) => r.cost > winner.cost);
+  const tips = [];
+  if (q) {
+    const todayBest = choices.find(
+      (c) => c.q.depart === iso(selected) && c.q.dest === dest,
+    );
+    if (todayBest && todayBest.cost > winner.cost)
+      tips.push(
+        `${q.dest !== dest ? "Đổi sân bay" : "Đổi ngày bay"} giúp tiết kiệm khoảng ${vnd(todayBest.cost - winner.cost)} so với vé rẻ nhất đi ${cities[dest]} ngày ${pad(selected)}/01.${q.dest !== dest ? " Cân nhắc thêm thời gian di chuyển." : ""}`,
+      );
+    else if (next)
+      tips.push(
+        `Thấp hơn ${vnd(next.cost - winner.cost)} so với ${airlines[next.q.air]} đi ${cities[next.q.dest]} ngày ${fmtDay(next.q.depart)} ở mức giá kế tiếp.`,
+      );
+    if (stale(q))
+      tips.push(
+        "Đang so sánh các giá đã lưu trong ngày. Hãy xác minh trên hãng trước khi quyết định.",
+      );
+    else if (q.forecast) {
+      const f = q.forecast;
+      if (winner.watch)
+        tips.push(
+          `Nếu còn linh hoạt, xem lại ngày ${fmtDay(after(q.at, 1))}. Xác suất giá gốc giảm ít nhất 5% trong ${f.horizon} ngày là ${f.drop}%.`,
+        );
+      else if (f.wait)
+        tips.push(
+          "Tín hiệu chờ chưa rõ. Kiểm tra lại ngày mai nếu giờ bay và lịch về còn linh hoạt.",
+        );
+      else
+        tips.push(
+          `Nếu giờ bay phù hợp, ưu tiên mua sớm. Mức chênh với đáy ước tính là ${vnd(winner.saving)}. Giá có thể tăng trước Tết.`,
+        );
+    }
+    if (bag)
+      tips.push(
+        `Đã tính ${vnd(extraBag())} cho gói 20 kg mua cùng vé Eco, giả định vé Vietjet thấp nhất là Eco. Phổ thông Vietnam Airlines thường gồm 23 kg. Kiểm tra điều kiện từng vé.`,
+      );
+    if (!cross) {
+      const both = tripPlan.rank(
+        allQuotes().filter((v) => !stale(v) && inRange(v)),
+        q.depart,
+        { bag, span: 0, transfer: 0 },
+      );
+      const [h, d] = ["HUI", "DAD"].map((code) =>
+        both.find((item) => item.q.dest === code),
+      );
+      if (h && d)
+        tips.push(
+          h.cost > d.cost
+            ? `Ngày ${fmtDay(q.depart)}, bay Đà Nẵng chỉ tiết kiệm nếu chi phí đi tiếp về Huế thấp hơn ${vnd(h.cost - d.cost)}.`
+            : `Ngày ${fmtDay(q.depart)}, giá bay thẳng Huế không cao hơn giá đi Đà Nẵng, ngay cả trước khi cộng tiền xe.`,
+        );
+    } else
+      tips.push(
+        `Đã cộng ${vnd(transfer)} cho phương án đi từ Đà Nẵng về Huế. Chưa tính thời gian đi xe.`,
+      );
+  }
+  return `<section class="card comparison plan"><div class="heading"><h2>${icon("spark", 18)} Gợi ý cho chuyến về</h2><button class="seeTiers" data-action="prefs">${icon("sliders", 15)} Tùy chỉnh</button></div>
+ <p class="leadNote">Xếp hạng theo tổng chi phí của cả hai hãng, chỉ tính chuyến do chính hãng khai thác.</p>
+ <div class="chips"><button aria-pressed="${bag}" data-action="bag">${bag ? icon("check", 14) : "+"} Ký gửi 20 kg</button><button aria-pressed="${span !== 0}" data-action="span">${span ? icon("check", 14) : "+"} Linh hoạt ±3 ngày</button>
+ <button data-action="prefs" aria-pressed="${cross}">${cross ? "Xe về Huế · " + compact(transfer) : "+ Phí xe về Huế"}</button></div>
+ ${
+   q
+     ? `<button class="winner" data-pick="${keyOf(q)}"><span><b>${q.flight} · ${cities[q.dest]} · ${fmtDay(q.depart)}</b><small>${stale(q) ? "Giá lưu " + stamp(q.at) : winner.watch ? "Xem lại ngày mai" : "Xem phân tích vé"}</small></span><strong>~${vnd(winner.cost)}</strong>${icon("arrow", 17)}</button>
+ <ul class="tips">${tips.map((t) => `<li>${t}</li>`).join("")}</ul>`
+     : "<p>Chưa đủ giá mới để xếp hạng. Kiểm tra lại trên hai hãng.</p>"
+ }
+ </section>`;
+}
+function editPreferences() {
+  modal(
+    "Tùy chỉnh gợi ý",
+    `<form id="options">
+ <p>Ưu tiên hành trình có tổng tiền thấp nhất. Khi nhập chi phí xe, hệ thống so sánh cả hai sân bay để về Huế.</p>
+ <label class="checkbox"><input type="checkbox" id="checkedBag" ${preferences.bag ? "checked" : ""}> Cần 20 kg hành lý ký gửi</label>
+ <label class="checkbox"><input type="checkbox" id="flexible" ${preferences.span ? "checked" : ""}> Có thể bay lệch tối đa 3 ngày</label>
+ <label for="transfer">Tiền xe từ Đà Nẵng về Huế</label><div class="input"><input id="transfer" type="number" min="0" max="10000000" step="1" inputmode="numeric" placeholder="Chỉ xét sân bay đã chọn" value="${preferences.transfer ?? ""}"> ₫</div>
+ <p>Để trống nếu bạn chỉ muốn đến ${cities[dest]}. Chọn 0 nếu có người đón miễn phí.</p>
+ <div class="actions"><button class="primary" type="submit">Áp dụng</button></div></form>`,
+  );
+  $("options").onsubmit = (e) => {
+    e.preventDefault();
+    preferences.bag = $("checkedBag").checked;
+    preferences.span = $("flexible").checked ? 3 : 0;
+    preferences.transfer =
+      $("transfer").value === "" ? null : Number($("transfer").value);
+    $("dialog").close();
+    render();
+  };
 }
 function tracking() {
   return `<section class="card page"><h1>Vé đang theo dõi</h1>
-    <p>Ngưỡng giá được lưu trên trình duyệt này. Khi trang mở, ứng dụng kiểm tra khoảng 15 phút một lần. Lịch giá có thể cập nhật chậm hơn.</p>
+    <p>Ngưỡng mới tính theo tổng ước tính gồm thuế phí. Ngưỡng giá được lưu trên trình duyệt này. Khi trang mở, ứng dụng kiểm tra khoảng 15 phút một lần. Lịch giá có thể cập nhật chậm hơn.</p>
     ${
       watches.length
         ? watches
             .map((w) => {
               const q = match(w),
-                hit = q && !stale(q) && q.price <= w.target;
+                hit = q && !stale(q) && watchValue(q, w) <= w.target;
               return `<div class="watchItem"><div><h3>SGN ${icon("arrow", 16)} ${w.dest} · ${pad(w.day)}/01/2027</h3>${airline(w)}</div>
-      <div><strong>${q ? vnd(q.price) : "Chưa có giá"}</strong><small>${hit ? "Đã đạt ngưỡng" : q && stale(q) ? "Giá đã cũ" : "Mục tiêu"} · ${vnd(w.target)}</small></div>
+      <div><strong>${q ? vnd(watchValue(q, w)) : "Chưa có giá"}</strong><small>${hit ? "Đã đạt ngưỡng" : q && stale(q) ? "Giá đã cũ" : "Mục tiêu"} · ${vnd(w.target)} · ${w.gross ? "Sau thuế (ước tính)" : "Giá gốc"}</small></div>
       <div class="actions">${q ? `<button data-view="${w.id}" class="secondary">Xem vé</button><button data-watch="${w.id}" class="secondary">Sửa</button>` : ""}<button data-remove="${w.id}" class="bell" aria-label="Bỏ theo dõi">${icon("trash")}</button></div>
       </div>`;
             })
@@ -418,7 +754,7 @@ function modelPage() {
     ${score(m.historical)}
     <div class="notice">${icon("info")}<span>Trên mẫu này, lấy giá hôm nay làm đáy có MAE thấp hơn mô hình. Rừng phân vị giảm lỗi lớn theo RMSE. Kết quả cũ không chứng minh hiệu quả trong tháng 1/2027 hay trên đường bay Huế.</span></div>
     <h2>Dữ liệu tháng 1/2027</h2>
-    <p>${allQuotes().filter((r) => r.air === r.operator).length} báo giá trực tiếp của hai hãng và ${allQuotes().filter((r) => r.air !== r.operator).length} chuyến liên danh đang có trong lịch. Đã đủ chuỗi để học cho ${m.targetCounts.HUI || 0} mẫu đi Huế và ${m.targetCounts.DAD || 0} mẫu đi Đà Nẵng. ${data.archived ? "Đang dùng kho dữ liệu đã đồng bộ." : "Đang dùng mô hình đóng gói. Chưa xác nhận đồng bộ kho tự động."}</p>
+    <p>${allQuotes().filter((r) => r.air === r.operator).length} báo giá trên chuyến do chính hãng khai thác và ${allQuotes().filter((r) => r.air !== r.operator).length} chuyến liên danh đang có trong lịch. Đã đủ chuỗi để học cho ${m.targetCounts.HUI || 0} mẫu đi Huế và ${m.targetCounts.DAD || 0} mẫu đi Đà Nẵng. ${data.archived ? "Đang dùng kho dữ liệu đã đồng bộ." : "Đang dùng mô hình đóng gói. Chưa xác nhận đồng bộ kho tự động."}</p>
     ${m.evaluation ? score(m.evaluation) : "<p>Chưa đủ ngày theo dõi để kiểm thử giá mới. Mỗi mẫu cần đủ quan sát hằng ngày đến hết khoảng dự báo.</p>"}
     <h2>Máy học đưa ra gợi ý thế nào?</h2>
     <ol>
@@ -427,6 +763,13 @@ function modelPage() {
     <li><b>Ước tính đáy.</b> Rừng phân vị lấy trung vị của phân phối mức giảm từ 64 cây rồi quy đổi theo giá hiện tại. Phần trăm giảm là ước tính chưa hiệu chỉnh. Giai đoạn cận Tết, ngày bay xa và đường bay khác có thể sai số lớn.</li>
     <li><b>Quyết định.</b> Đợi một ngày khi còn trên 3 ngày, giá ngoài nhóm 20% rẻ nhất của hãng, mức tiết kiệm kỳ vọng từ 3,5%, xác suất giảm ít nhất 5% từ 35% và giá ngày mai dự báo tăng dưới 1%. Các ngưỡng là quy tắc tham khảo. Kiểm tra lại khi có giá mới.</li>
     </ol>
+    <h2>Dự báo theo ngày mua</h2>
+    <p>Với mỗi ngày tới, lấy trung bình mức thay đổi giá trong các lá của rừng, chỉ tính những mẫu quan sát được ngày đó. Quy đổi sang đồng theo giá gốc rồi thêm phí và thuế của ngày mua. Kiểm thử ở dưới dùng giá ban đầu từ nguồn lịch sử.</p>
+    <div class="table"><table><thead><tr><th>Ngày mua</th><th>Số mẫu</th><th>MAE mô hình</th><th>MAE giữ giá</th></tr></thead><tbody>${m.historical.daily.map((r) => `<tr><td>+${r.day} ngày</td><td>${r.n}</td><td>${vnd(r.mae)}</td><td>${vnd(r.baseline)}</td></tr>`).join("")}</tbody></table></div>
+    <h2>Hệ khuyến nghị và tổng chi phí</h2>
+    <p>Gợi ý xếp theo tổng tiền gồm thuế, phí, hành lý và tiền đi tiếp đã chọn. Khi bằng tiền, ưu tiên ngày gần nhất với yêu cầu rồi đến sân bay Huế. Ưu tiên giá mới, loại chuyến liên danh. Nếu mất kết nối, chỉ so sánh các báo giá lưu trong ngày và tạm dừng gợi ý mua. Giá từng hạng bạn nhập được so sánh riêng. Mô hình dự báo trên giá gốc, đáy và khoảng dự báo dùng thuế suất tại ngày cập nhật. Khoản mua thêm không tham gia dự báo.</p>
+    <p>Mỗi bảng phí có thể thay đổi. Phí phục vụ khách đi từ SGN trên bảng Vietjet là 99.000 ₫, bảng Vietnam Airlines là 100.000 ₫. Tính VAT 8% đến hết 2026 và giả định áp dụng 10% từ 2027 theo lịch công bố. Không cộng VAT lần nữa lên phụ thu đã gồm thuế của Vietnam Airlines.</p>
+    <div class="sources">${ext(sources.VJ[1], "Phí Vietjet")}${ext(sources.VN[1], "Phí Vietnam Airlines")}${ext(taxTable, "Thuế nội địa")}${ext(checkedBags, "Hành lý Vietnam Airlines")}</div>
     <h2>Nguồn và giới hạn</h2>
     <p>Hãng có thể đổi giá, mở hoặc đóng hạng đặt chỗ theo nhu cầu và lượng ghế. Mô hình không quan sát số ghế còn lại hay thuật toán nội bộ của hai hãng. Lịch giá tổng hợp chỉ có mức thấp nhất nguồn trả về.</p>
     <div class="sources">${ext("https://www.iata.org/en/programs/airline-distribution/retailing/dynamic-offers/", "IATA · Định giá động")}${ext("https://doi.org/10.1145/956750.956767", "Etzioni và cộng sự · Mua hay đợi")}${ext("https://github.com/AnhThy3447/AirScience_DS108", "AirScience · Dữ liệu SGN–DAD")}${ext("https://blog.google/products-and-platforms/products/travel/google-flights-find-deals/", "Google · Theo dõi giá")}</div>
@@ -441,7 +784,7 @@ function info(q) {
   const f = q.forecast;
   const history = q.history;
   modal(
-    "Giá vé " + q.flight + " · " + fmtDay(q.depart),
+    "Giá gốc · " + q.flight + " · " + fmtDay(q.depart),
     `
   <p>SGN → ${q.dest} · Ghi nhận lúc ${stamp(q.at)} · ${vnd(q.price)} trước thuế phí</p>
   ${
@@ -452,20 +795,21 @@ function info(q) {
     <p>${!f.local ? "Huấn luyện từ SGN–DAD năm 2025. " : ""}${q.dest === "HUI" && !f.local ? "Đang suy rộng sang Huế. " : ""}${f.extended ? "Thời gian đến ngày bay vượt phạm vi huấn luyện. " : ""}Giá có thể tăng nhanh gần Tết.</p>`
       : "<p>Chưa có dự báo cho vé này.</p>"
   }
-  <h3>Giá ở lần cập nhật cuối mỗi ngày</h3>
+  <h3>Giá gốc cuối mỗi ngày</h3>
   ${!history.length ? "<p>Chưa có lịch sử riêng.</p>" : `<div class="history">${history.map(([d, p]) => `<div><small>${fmtDay(d)}</small><span><i style="width:${(100 * p) / Math.max(...history.map((x) => x[1]))}%"></i></span><b>${vnd(p)}</b></div>`).join("")}</div>`}
-  <p><a href="#mo-hinh" data-action="close">Xem phương pháp và sai số</a></p>${ext(google(q), "So sánh trên Google Flights", "secondary")}`,
+  <p><a href="#mo-hinh" data-action="close">Xem phương pháp và sai số</a></p><div class="sources">${ext(direct(q), "Mở " + airlines[q.air])}${ext(google(q), "Google Flights")}${ext(booking(q), "BestPrice")}</div>`,
   );
 }
+const watchValue = (q, w) => (w.gross ? q.pricing.total : q.price);
 function editWatch(q) {
   const id = keyOf(q),
     w = watches.find((x) => x.id === id);
   modal(
     "Theo dõi giá vé",
-    `<p>TP. Hồ Chí Minh → ${cities[q.dest]} · ${fmtDay(q.depart)}/2027<br>${airlines[q.air]}${q.operator === "BL" ? " · Pacific Airlines khai thác" : ""} · ${vnd(q.price)}</p>
-    <form id="target"><label for="limit">Báo khi giá trước thuế phí bằng hoặc dưới</label>
-    <div class="input"><input id="limit" name="limit" type="number" inputmode="numeric" min="1000" max="20000000" step="1" required value="${w?.target || q.forecast?.floor || q.price}"> ₫</div>
-    <p>Ngưỡng áp dụng cho giá thấp nhất cùng hãng, chặng và ngày, trên trình duyệt này khi trang đang mở.</p>
+    `<p>TP. Hồ Chí Minh → ${cities[q.dest]} · ${fmtDay(q.depart)}/2027<br>${airlines[q.air]}${q.operator === "BL" ? " · Pacific Airlines khai thác" : ""} · ~${vnd(q.pricing.total)} gồm thuế phí</p>
+    <form id="target"><label for="limit">Báo khi tổng ước tính gồm thuế phí không quá</label>
+    <div class="input"><input id="limit" name="limit" type="number" inputmode="numeric" min="1000" max="20000000" step="1" required value="${(w?.gross ? w.target : 0) || q.pricing.floor || q.pricing.total}"> ₫</div>
+    <p>${w && !w.gross ? `Mốc cũ ${vnd(w.target)} trước thuế. Lưu để đổi sang mốc tổng tiền. ` : ""}Ngưỡng áp dụng cho giá thấp nhất cùng hãng, chặng và ngày, trên trình duyệt này khi trang đang mở.</p>
     ${"Notification" in window && Notification.permission !== "denied" ? '<label class="checkbox"><input type="checkbox" id="push" ' + (w?.push ? "checked" : "") + "> Nhận thông báo trình duyệt</label>" : ""}
     <div class="actions"><button type="submit" class="primary">Lưu theo dõi</button>${w ? `<button type="button" class="secondary" data-remove="${id}">Bỏ theo dõi</button>` : ""}</div></form>
     <hr><h3>Nhận email khi đóng trang</h3><p>Mở Google Flights, kiểm tra ngày và hãng rồi bật “Theo dõi giá” trong tài khoản Google.</p>${ext(google(q), "Mở Google Flights")}`,
@@ -487,6 +831,7 @@ function editWatch(q) {
       day: dayOf(q),
       air: q.air,
       operator: q.operator,
+      gross: true,
       target,
       push,
     };
@@ -500,8 +845,8 @@ function editWatch(q) {
     $("dialog").close();
     render();
     toast(
-      !stale(q) && q.price <= target && stored
-        ? "Đã đạt ngưỡng · " + vnd(q.price) + ". " + msg
+      !stale(q) && q.pricing.total <= target && stored
+        ? "Đã đạt ngưỡng · ~" + vnd(q.pricing.total) + ". " + msg
         : msg,
     );
   };
@@ -509,12 +854,13 @@ function editWatch(q) {
 function alerts() {
   for (const w of watches) {
     const q = match(w);
-    if (!q || stale(q) || q.price > w.target) {
+    if (!q || stale(q) || watchValue(q, w) > w.target) {
       w.last = null;
       continue;
     }
-    const text = `SGN → ${q.dest} · ${fmtDay(q.depart)} đạt ngưỡng ${vnd(q.price)}`;
-    if (w.last !== q.price) {
+    const amount = watchValue(q, w);
+    const text = `SGN → ${q.dest} · ${fmtDay(q.depart)} đạt ngưỡng ${vnd(amount)} ${w.gross ? "(ước tính gồm thuế)" : "giá gốc"}`;
+    if (w.last !== amount) {
       toast(text);
       if (
         w.push &&
@@ -527,7 +873,7 @@ function alerts() {
           /* In-page alert remains available. */
         }
       }
-      w.last = q.price;
+      w.last = amount;
     }
   }
   save("veve.watches", watches);
@@ -557,12 +903,51 @@ document.addEventListener("click", (e) => {
   if (d.action === "close") return $("dialog").close();
   if (d.action === "range") return chooseRange();
   if (d.action === "filter") return chooseAir();
-  if (d.watch || d.info) {
-    const q = allQuotes().find((r) => keyOf(r) === (d.watch || d.info));
-    if (!q) return toast("Vé này đã thay đổi. Vui lòng cập nhật.");
-    return d.watch ? editWatch(q) : info(q);
+  if (d.action === "tiers")
+    return $("tiers").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (d.action === "prefs") return editPreferences();
+  if (d.edit) return editRate(d.edit);
+  if (d.point) return inspectPoint(b);
+  if (d.action === "clearRates") {
+    manual.delete(dateKey());
+    return render();
   }
-  if (d.remove) {
+  if (d.action === "bag") {
+    preferences.bag = !preferences.bag;
+    return render();
+  }
+  if (d.action === "span") {
+    preferences.span = preferences.span ? 0 : 3;
+    return render();
+  }
+  if (d.watch || d.info || d.fees) {
+    const q = allQuotes().find(
+      (r) => keyOf(r) === (d.watch || d.info || d.fees),
+    );
+    if (!q) return toast("Vé này đã thay đổi. Vui lòng cập nhật.");
+    return d.watch ? editWatch(q) : d.fees ? fees(q) : info(q);
+  }
+  if (
+    d.pick ||
+    d.view ||
+    d.dest ||
+    d.day ||
+    d.range ||
+    d.air ||
+    d.action === "codeshare" ||
+    "filter" in d
+  ) {
+    showAir = "";
+    chartDay = 0;
+  }
+  if (d.pick) {
+    const r = allQuotes().find((q) => keyOf(q) === d.pick);
+    if (!r) return;
+    dest = r.dest;
+    selected = dayOf(r);
+    carrier = "";
+    showAir = r.air;
+  } else if (d.remove) {
     watches = watches.filter((x) => x.id !== d.remove);
     save("veve.watches", watches);
     toast("Đã bỏ theo dõi");
@@ -588,7 +973,7 @@ document.addEventListener("click", (e) => {
     carrier = d.filter;
     selected = null;
   } else if (d.air) {
-    carrier = d.air;
+    showAir = d.air;
   } else if (d.action === "codeshare") {
     codeshare = !codeshare;
   } else return;
@@ -599,9 +984,16 @@ document.addEventListener("click", (e) => {
       .querySelector('[data-day="' + selected + '"]')
       ?.focus({ preventScroll: true });
   if (d.dest) window.scrollTo({ top: 0, behavior: "smooth" });
-  if ((d.day || d.air) && matchMedia("(max-width: 850px)").matches)
+  if (d.pick)
+    $("detail").scrollIntoView({ behavior: "smooth", block: "center" });
+  if (d.day && matchMedia("(max-width: 850px)").matches)
     $("detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
+for (const name of ["focusin", "pointerover"])
+  document.addEventListener(name, (e) => {
+    const b = e.target.closest("[data-point]");
+    if (b) inspectPoint(b);
+  });
 window.addEventListener("hashchange", () => {
   $("dialog").close();
   render();
@@ -623,7 +1015,8 @@ async function sync(manual = false) {
     });
     if (!response.ok) throw Error();
     const fresh = await response.json();
-    if (!fresh.model || !Array.isArray(fresh.quotes)) throw Error();
+    if (fresh.model?.version !== 2 || !Array.isArray(fresh.quotes))
+      throw Error();
     data = fresh;
     if (manual)
       toast(

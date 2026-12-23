@@ -1,0 +1,60 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const plan = require("../public/planner.js");
+const quote = (air, dest, day, total) => ({
+  air,
+  dest,
+  operator: air,
+  depart: "2027-01-" + day,
+  pricing: { total, extra20kg: air === "VJ" ? 216000 : null },
+});
+const day = "2027-01-13";
+const opts = { bag: false, span: 0, transfer: 0 };
+test("both direct links carry the exact route and date", () => {
+  for (const air of ["VN", "VJ"])
+    for (const dest of ["DAD", "HUI"]) {
+      const url = new URL(plan.carrierUrl(air, dest, day));
+      assert.equal(
+        url.hostname,
+        air === "VN" ? "www.vietnamairlines.com" : "www.vietjetair.com",
+      );
+      const values = [...url.searchParams.values()];
+      for (const value of ["SGN", dest, day]) assert.ok(values.includes(value));
+    }
+});
+test("the bag can reverse the preferred airline", () => {
+  const rows = [
+    quote("VN", "HUI", 13, 1200000),
+    quote("VJ", "HUI", 13, 1062181),
+  ];
+  assert.equal(plan.rank(rows, day, opts)[0].q.air, "VJ");
+  assert.equal(plan.rank(rows, day, { ...opts, bag: true })[0].q.air, "VN");
+});
+test("transfer charge, flexibility, ties and partner filtering", () => {
+  const rows = [
+    quote("VN", "HUI", 13, 1200000),
+    quote("VJ", "DAD", 13, 1000000),
+    quote("VJ", "HUI", 15, 890000),
+    quote("VJ", "HUI", 17, 720000),
+    { ...quote("VN", "HUI", 13, 500000), operator: "BL" },
+  ];
+  assert.equal(plan.rank(rows, day, opts)[0].q.dest, "DAD");
+  assert.equal(
+    plan.rank(rows, day, { ...opts, transfer: 200000 })[0].q.dest,
+    "HUI",
+  );
+  assert.equal(plan.rank(rows, day, { ...opts, span: 3 })[0].cost, 890000);
+});
+test("compare only non-business user quotes without double-counting VAT or bags", () => {
+  const rows = [
+    { air: "VJ", index: 0, price: 1000000 },
+    { air: "VJ", index: 1, price: 1100000 },
+    { air: "VN", index: 99, price: 500000 },
+  ];
+  const result = plan.rankClasses(rows, true, 216000);
+  assert.equal(result[0].label, "Deluxe");
+  assert.equal(result[0].cost, 1100000);
+  assert.equal(result[1].cost, 1216000);
+  assert.equal(result.length, 2);
+  assert.ok(!/business|thương gia/i.test(JSON.stringify(plan.classes)));
+});

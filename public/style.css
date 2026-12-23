@@ -1493,3 +1493,517 @@ input[type="checkbox"] {
     font-size: 12px;
   }
 }
+
+/* Daily offers and domestic fare families */
+.fareList,
+.classRows,
+.breakdown {
+  display: grid;
+  gap: 8px;
+}
+.fareList {
+  margin-top: 17px;
+}
+.fareList .offer {
+  border: 1px solid var(--line);
+  padding: 13px 11px;
+  gap: 7px;
+  width: 100%;
+  font-size: 11px;
+  background: #fff;
+  flex-wrap: nowrap;
+}
+.fareList .offer .airline {
+  font-size: 12px;
+  gap: 6px;
+}
+.fareList .offer strong {
+  letter-spacing: -0.35px;
+  font-size: 14px;
+}
+.offer i {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid #cdd0e2;
+  color: #fff;
+}
+.offer[aria-pressed="true"] {
+  background: #f2f1ff;
+  border-color: #8882ed;
+}
+.offer[aria-pressed="true"] i {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.offer[aria-pressed="true"] strong {
+  color: var(--dark);
+}
+.offer:disabled {
+  opacity: 0.72;
+}
+.taxLine,
+.seeTiers,
+.taxLine button,
+.catalogTitle,
+.catalogTitle button,
+.tierBottom,
+.catalogNote,
+.manualResult span,
+.chartValue,
+.chartLegend,
+.chartLegend span,
+.winner,
+.plan h2,
+.chips,
+.chips button,
+.breakdown div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.taxLine,
+.catalogTitle,
+.tierBottom,
+.breakdown div {
+  justify-content: space-between;
+}
+.taxLine,
+.catalogNote,
+.leadNote,
+.tips,
+.errorNote,
+.manualResult small {
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.65;
+}
+.taxLine {
+  margin-top: 9px;
+  font-size: 11.5px;
+}
+.seeTiers,
+.taxLine button,
+.catalogTitle button,
+.manualResult button {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 12px;
+}
+.detail .advice {
+  margin: 14px 0 17px;
+  padding: 13px 15px;
+}
+.detail .confidence {
+  margin-bottom: 18px;
+}
+.detail .actions a {
+  padding-inline: 9px;
+}
+.breakdown div {
+  font-size: 13px;
+  gap: 20px;
+  padding: 6px 0;
+}
+.breakdown b {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.breakdown div:last-child {
+  padding-top: 13px;
+  font-size: 15px;
+  color: var(--dark);
+  border-top: 1px solid var(--line);
+}
+dialog .sources {
+  margin-bottom: 15px;
+}
+#tiers,
+#detail {
+  scroll-margin: 15px;
+}
+.leadNote {
+  margin-top: 6px;
+}
+.pair {
+  gap: 20px;
+}
+.catalog {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.catalogTitle {
+  background: #f8f9fd;
+  padding: 15px 18px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.catalogTitle button {
+  font-size: 13px;
+}
+.classRows {
+  padding: 0 18px;
+  gap: 0;
+  margin-bottom: auto;
+}
+.tierRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px 86px;
+  gap: 6px;
+  text-align: left;
+  align-items: center;
+  padding: 11px 0;
+  font-size: 12.5px;
+}
+.tierRow + .tierRow {
+  border-top: 1px solid #eef0f6;
+}
+.tierRow small {
+  text-align: right;
+  color: var(--sub);
+  font-size: 11px;
+}
+.tierRow b {
+  text-align: right;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.tierRow:hover {
+  color: var(--dark);
+  background: #f8f9ff;
+}
+.tierBottom {
+  padding: 14px 18px;
+  flex-wrap: wrap;
+}
+.tierBottom .secondary,
+.tierBottom .link {
+  font-size: 12px;
+}
+.tierBottom .secondary {
+  min-height: 38px;
+}
+.catalogNote {
+  margin-top: 15px;
+  align-items: flex-start;
+}
+.catalogNote svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.manualResult {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-top: 15px;
+  border-radius: 12px;
+  background: #e9f9f2;
+  color: #086c50;
+  padding: 14px;
+  font-size: 13px;
+}
+.manualResult button {
+  margin-left: auto;
+}
+/* Day-of-purchase chart */
+.insights {
+  display: grid;
+  grid-template-columns: 1.17fr 1fr;
+  gap: 22px;
+}
+.insights .card {
+  min-width: 0;
+}
+.chartValue {
+  margin-top: 15px;
+  gap: 11px;
+  color: var(--sub);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.chartValue strong {
+  font-size: 21px;
+  color: var(--ink);
+  letter-spacing: -0.6px;
+}
+.chartValue b {
+  font-size: 12px;
+  font-weight: 500;
+}
+.up {
+  color: #bc5315;
+}
+.down {
+  color: var(--green);
+}
+.plot {
+  position: relative;
+  margin: 24px 21px 44px 60px;
+  height: 155px;
+}
+.tick {
+  border-top: 1px dashed #dfe3f0;
+  position: absolute;
+  width: 100%;
+}
+.tick span {
+  position: absolute;
+  font-size: 10.5px;
+  color: var(--sub);
+  right: calc(100% + 12px);
+  transform: translateY(-55%);
+}
+.curve {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plot button {
+  position: absolute;
+  width: min(14%, 48px);
+  height: 100%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  overflow: visible;
+}
+.plot button i {
+  position: absolute;
+  top: var(--point);
+  transform: translateY(-50%);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  background: white;
+  border-radius: 50%;
+}
+.plot [data-point="0"] i,
+.chartLegend span:first-child i {
+  background: var(--accent);
+}
+.plot button span {
+  position: absolute;
+  top: calc(100% + 12px);
+  font-size: 11px;
+  color: var(--sub);
+}
+.plot button[aria-pressed="true"] i {
+  box-shadow: 0 0 0 5px #544ade22;
+}
+.plot button[aria-pressed="true"] span {
+  font-weight: 600;
+  color: var(--accent);
+}
+.chartLegend {
+  justify-content: center;
+  gap: 18px;
+  color: var(--sub);
+  font-size: 11px;
+  margin: 12px auto;
+}
+.chartLegend i {
+  height: 9px;
+  width: 9px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+.errorNote {
+  color: #4f5972;
+  font-weight: 500;
+  font-size: 11.5px;
+}
+.plan h2 svg {
+  color: var(--accent);
+}
+.chips {
+  flex-wrap: wrap;
+  margin: 16px 0;
+  gap: 7px;
+}
+.chips button {
+  padding: 8px 10px;
+  font-size: 11.5px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: #43516b;
+}
+.chips button[aria-pressed="true"],
+.chips button:hover {
+  border-color: #c3c1ef;
+  background: #f4f3ff;
+  color: var(--dark);
+}
+.winner {
+  text-align: left;
+  background: #f1f0ff;
+  padding: 14px;
+  border-radius: 12px;
+  color: var(--dark);
+  font-size: 13.5px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.winner:hover {
+  background: #eae8ff;
+}
+.winner strong {
+  margin-left: auto;
+  font-size: 15px;
+}
+.winner small {
+  display: block;
+  margin-top: 4px;
+}
+.tips {
+  margin: 17px 0 0;
+  padding-left: 16px;
+  font-size: 13px;
+  color: #485571;
+}
+.tips li + li {
+  margin-top: 10px;
+}
+.tips li::marker {
+  color: var(--accent);
+}
+@media (max-width: 1110px) {
+  .fareList .offer > span:nth-child(2) {
+    display: none;
+  }
+  .insights {
+    gap: 15px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .catalogTitle {
+    padding: 12px;
+  }
+  .tierBottom {
+    padding: 12px;
+  }
+  .plot button span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 930px) {
+  .insights {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .plot {
+    height: 170px;
+  }
+  .fareList .offer {
+    padding: 11px 9px;
+  }
+}
+@media (min-width: 521px) and (max-width: 850px) {
+  .fareList .offer > span:nth-child(2) {
+    display: inline;
+  }
+}
+@media (max-width: 710px) {
+  .insights .heading {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chart .heading .airline {
+    font-size: 11px;
+  }
+}
+@media (max-width: 520px) {
+  .legend {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .legend .unit {
+    display: block;
+    margin-left: auto;
+    font-size: 10px;
+  }
+  .plot {
+    margin: 22px 10px 40px 39px;
+    height: 126px;
+  }
+  .tick span {
+    right: calc(100% + 6px);
+    font-size: 9px;
+  }
+  .plot button span {
+    font-size: 9px;
+    letter-spacing: -0.4px;
+  }
+  .classRows {
+    padding: 0 12px;
+  }
+  .tierRow {
+    font-size: 11.5px;
+    grid-template-columns: 1fr 49px 77px;
+  }
+  .tierRow small,
+  .tierRow b {
+    font-size: 10.5px;
+  }
+  .catalogTitle button,
+  .tierBottom .secondary,
+  .tierBottom .link {
+    font-size: 11px;
+  }
+  .tierBottom .secondary {
+    padding-inline: 9px;
+  }
+  .tierBottom {
+    row-gap: 10px;
+  }
+  .day strong {
+    font-size: 10.5px;
+    letter-spacing: -0.4px;
+  }
+  .detail .actions a {
+    font-size: 12px;
+  }
+  .tips {
+    font-size: 12.5px;
+  }
+  .chartValue {
+    gap: 7px;
+    font-size: 11px;
+  }
+  .chartValue strong {
+    font-size: 18px;
+  }
+}
+@media (max-width: 380px) {
+  .plot button span {
+    font-size: 8px;
+  }
+  .legend .unit {
+    margin-left: 0;
+  }
+  .fareList .offer .airline {
+    font-size: 11px;
+  }
+  .fareList .offer strong {
+    font-size: 12px;
+  }
+  .day strong {
+    font-size: 9.5px;
+  }
+  .insights h2 {
+    font-size: 15px;
+  }
+  .detail .actions .secondary {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+}

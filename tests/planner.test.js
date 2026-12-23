@@ -58,3 +58,21 @@ test("compare only non-business user quotes without double-counting VAT or bags"
   assert.equal(result.length, 2);
   assert.ok(!/business|thương gia/i.test(JSON.stringify(plan.classes)));
 });
+test("unverified totals, missing prices, codeshares, conflicts and stale observations cannot trigger an airline watch", () => {
+  const q = {
+    ...quote("VN", "HUI", 13, 1528181),
+    at: "2026-12-23T18:17:00+07:00",
+  };
+  const now = Date.parse(q.at) + 500;
+  const w = { gross: true };
+  assert.equal(plan.allowAlert(q, w, now), false);
+  assert.equal(plan.allowAlert(q, { gross: false }, now), false);
+  assert.equal(plan.allowAlert(q, { ...w, allowEstimate: true }, now), true);
+  q.pricing.estimated = false;
+  q.verified = true;
+  assert.equal(plan.allowAlert(q, w, now), true);
+  assert.equal(plan.allowAlert({ ...q, operator: "BL" }, w, now), false);
+  assert.equal(plan.allowAlert({ ...q, conflict: true }, w, now), false);
+  assert.equal(plan.allowAlert(q, w, now + 3600000), false);
+  assert.equal(plan.allowAlert(q, w, now - 600), false);
+});

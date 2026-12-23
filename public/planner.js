@@ -88,6 +88,26 @@ const tripPlan = (() => {
       })
       .sort((a, b) => a.cost - b.cost || b.kg - a.kg);
   }
-  return { classes, carrierUrl, rank, comparePrice, rankClasses };
+  // A calculated total never satisfies an airline-price watch. For a raw watch,
+  // no amount is preferable to treating a missing base as zero.
+  function allowAlert(q, w, now) {
+    const age = now - Date.parse(q.at);
+    if (
+      !Number.isFinite(age) ||
+      age < 0 ||
+      age >= 3600000 ||
+      q.air !== q.operator ||
+      q.conflict
+    )
+      return false;
+    if (!w.gross) return Number.isInteger(q.price) && q.price > 0;
+    return (
+      Number.isInteger(q.pricing?.total) &&
+      q.pricing.total > 0 &&
+      ((q.verified === true && q.pricing.estimated === false) ||
+        w.allowEstimate === true)
+    );
+  }
+  return { classes, carrierUrl, rank, comparePrice, rankClasses, allowAlert };
 })();
 if (typeof module !== "undefined") module.exports = tripPlan;

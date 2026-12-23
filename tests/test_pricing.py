@@ -18,8 +18,9 @@ class TestTotals(unittest.TestCase):
     def test_vn_does_not_tax_fees_twice(self):
         p = estimate("VN", 889000, date(2026, 12, 23))
         self.assertEqual(p["vat"], 71120)
-        self.assertEqual(p["total"], 1528301)
+        self.assertEqual(p["total"], 1528181)
         self.assertEqual(p["distribution"], 0)
+        self.assertEqual(p["rounding"], -120)
 
     def test_issue_date_not_flight_date(self):
         r = {

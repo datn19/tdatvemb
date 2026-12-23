@@ -12,11 +12,10 @@ from urllib.request import urlopen
 from airfare.model import FEATURES, Panel, forecast, group_latest
 from airfare.pricing import price_quote
 from airfare.source import collect, now_vn, read_csv
+from airfare.verification import apply_checks
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-# Vercel updates the slug when a connected repository is renamed.
-SLUG = "tdat_vemb" if os.getenv("VERCEL_GIT_REPO_SLUG") == "tdat_vemb" else "model2027"
-ARCHIVE = f"https://raw.githubusercontent.com/datn19/{SLUG}/fare-data/"
+ARCHIVE = "https://raw.githubusercontent.com/datn19/tdatvemb/fare-data/"
 LOCK = Lock()
 CACHE = {}
 
@@ -45,7 +44,9 @@ def load_archive():
             or not 1 <= len(model["trees"]) <= 128
         ):
             raise ValueError("Incompatible archive")
-        return rows, model if model.get("version") == 2 else bundle()[1], True
+        model = model if model.get("version") == 2 else bundle()[1]
+        model["carrierChecks"] = archive.get("checks", [])
+        return rows, model, True
     except (KeyError, ValueError, TypeError, OSError):
         return (*bundle(), False)
 
@@ -79,13 +80,17 @@ def assemble(rows, model, now, missing=(), mode="saved", archive=False):
                 else [],
             }
         )
+    quotes, checks = apply_checks(quotes, now, model.get("carrierChecks"))
     return {
+        "checks": checks,
         "generated": now.isoformat(),
         "mode": mode,
         "archived": archive,
         "missing": list(missing),
         "quotes": quotes,
-        "model": {k: v for k, v in model.items() if k != "trees"},
+        "model": {
+            k: v for k, v in model.items() if k not in ("trees", "carrierChecks")
+        },
     }
 
 

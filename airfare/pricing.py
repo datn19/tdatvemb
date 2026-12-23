@@ -15,16 +15,20 @@ def estimate(air, base, issued):
     distribution = 50000 if vietjet else 0
     taxable = base + (system + distribution if vietjet else 0)
     vat = (taxable * rate + 50) // 100
+    # Observed VN totals on SGN-HUI and SGN-DAD match truncation to whole
+    # thousands for the taxable component. Keep this distinct from the statutory rate.
+    rounding = 0 if vietjet else -(vat % 1000)
     # The two public tables currently show different gross AX amounts.
     airport = 99000 if vietjet else 100000
     security = 18181
-    total = base + system + distribution + airport + security + vat
+    total = base + system + distribution + airport + security + vat + rounding
     return {
         "estimated": True,
         "issued": issued.isoformat(),
         "base": base,
         "rate": rate,
         "vat": vat,
+        "rounding": rounding,
         "system": system,
         "distribution": distribution,
         "airport": airport,

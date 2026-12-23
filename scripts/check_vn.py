@@ -124,18 +124,39 @@ def search(page, dest, day):
     )
     if response is None or response.status >= 400:
         raise RuntimeError("Website did not accept search")
-    page.get_by_role("button", name=dest, exact=True).first.wait_for(timeout=17000)
-    page.get_by_text(f"{day:02}/01/2027", exact=True).first.wait_for(timeout=6000)
+    print("Official site loaded", response.status, dest, day, flush=True)
+    # Wait for the booking widget, not the most recent search card or a hidden
+    # version of the widget used at the other breakpoint.
+    submit = (
+        page.get_by_role("button", name="Tìm chuyến bay", exact=True)
+        .filter(visible=True)
+        .first
+    )
+    submit.wait_for(timeout=28000)
+    print("Official form visible", flush=True)
     reject = page.get_by_role("button", name="Từ chối tất cả", exact=True)
-    if reject.is_visible():
-        reject.click()
-    page.get_by_role("button", name="Tìm chuyến bay", exact=True).click(timeout=6500)
+    try:
+        reject.wait_for(timeout=4000)
+        reject.click(timeout=5000)
+    except BrowserError:
+        if reject.is_visible():
+            raise
+    page.get_by_role("button", name=dest, exact=True).filter(
+        visible=True
+    ).first.wait_for(timeout=24000)
+    page.get_by_text(f"{day:02}/01/2027", exact=True).filter(
+        visible=True
+    ).first.wait_for(timeout=15000)
+    print("Official route and date verified", flush=True)
+    submit.click(timeout=12000)
+    print("Official one-way search submitted", flush=True)
     page.get_by_text(re.compile(r"Dưới đây là \d+ chuyến bay từ")).first.wait_for(
         timeout=36000
     )
     page.get_by_role("tab", name=re.compile("Chi tiết giá vé")).first.wait_for(
         timeout=10000
     )
+    print("Official results visible", flush=True)
     body = page.locator("body")
     rows, labels = read_result(body.aria_snapshot(), dest, depart, now_vn().isoformat())
     if labels:

@@ -1,6 +1,6 @@
-# VéVề · tdat_vemb
+# VéVề
 
-[Trang đang chạy trên Vercel](https://tdat-vemb.vercel.app/) · Tự triển khai khi đẩy lên main.
+[Trang đang chạy trên Vercel](https://tdatvemb.vercel.app/) · Tự triển khai khi đẩy lên main.
 
 Lịch giá một chiều cho 1 người lớn từ TP. Hồ Chí Minh (SGN) đến Huế (HUI) và Đà Nẵng (DAD) trong tháng 1/2027. Mặc định ưu tiên ngày **11–31/01**. Hai hãng được theo dõi là Vietjet Air và Vietnam Airlines.
 
@@ -30,7 +30,7 @@ Mỗi lá lưu thêm mức thay đổi tương đối trung bình trên các m�
 - [BestPrice đi Huế](https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-hue) và [BestPrice đi Đà Nẵng](https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-da-nang) cung cấp lịch giá cơ bản. Hàm thu thập gọi lịch công khai cho 4 cặp chặng và hãng, lấy trường price_last. Đây là nguồn tổng hợp có thể thay đổi định dạng hoặc cập nhật trễ. Thời gian hiển thị là lúc kiểm tra nguồn. Không bảo đảm giá còn bán.
 - Kiểm tra ngày, chặng, hành khách, số hiệu và hãng. Loại giá thiếu hoặc sai định dạng. Tách chuyến Pacific Airlines (BL) mang mã VN và chỉ hiện khi bật tùy chọn. Không suy ra hết chỗ khi thiếu dữ liệu. Loại ngày đã qua và ngày hiện tại theo giờ Việt Nam.
 - Màn hình lấy dữ liệu khi mở, kiểm tra lại sau mỗi 15 phút, có bộ nhớ đệm. Khi cập nhật thất bại, dùng bản lưu theo hãng và ghi chú trạng thái. Giá trực tuyến không nhất thiết trùng với lần chốt dữ liệu nền.
-- [GitHub Actions](.github/workflows/track.yml) cập nhật kho dữ liệu 4 lần mỗi ngày trong tháng 12 và tháng 1, bỏ qua thu thập từ 31/01/2027. Lịch dự kiến theo giờ Việt Nam là 01:17, 07:17, 13:17 và 19:17. Mỗi ngày giữ đợt cuối thành công cho từng hãng và chặng. Khi nguồn gặp sự cố toàn bộ, giữ kho cũ. Máy chủ đọc archive.json của nhánh fare-data ở repo công khai datn19/model2027, dự phòng bằng data/. Đặt USE_ARCHIVE=1 để đọc nhánh này khi chạy local.
+- [GitHub Actions](.github/workflows/track.yml) cập nhật kho dữ liệu 4 lần mỗi ngày trong tháng 12 và tháng 1, bỏ qua thu thập từ 31/01/2027. Lịch dự kiến theo giờ Việt Nam là 01:17, 07:17, 13:17 và 19:17. Mỗi ngày giữ đợt cuối thành công cho từng hãng và chặng. Khi nguồn gặp sự cố toàn bộ, giữ kho cũ. Máy chủ đọc archive.json của nhánh fare-data ở repo công khai datn19/tdatvemb, dự phòng bằng data/. Đặt USE_ARCHIVE=1 để đọc nhánh này khi chạy local.
 - Theo dõi ngưỡng trong ứng dụng dùng localStorage và thông báo khi trang đang mở. Nút Google Flights dẫn tới tìm kiếm cụ thể. Để nhận email, đăng nhập và bật [Theo dõi giá](https://www.google.com/travel/flights/saves?hl=vi&gl=VN&curr=VND) trên tài khoản của bạn. Hai cơ chế tách biệt.
 
 ## Dự báo giá thấp nhất

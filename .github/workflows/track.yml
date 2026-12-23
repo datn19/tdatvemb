@@ -33,7 +33,11 @@ jobs:
             git worktree add --detach ../archive
             git -C ../archive switch --orphan fare-data
           fi
-          python -m scripts.update --archive ../archive/archive.json
+          # Read first-party public fares when available. No credentials or booking.
+          if python -m pip install playwright==1.56.0; then
+            timeout 210 python -m scripts.check_vn "$RUNNER_TEMP/vn.json" || echo "No new carrier checks"
+          fi
+          python -m scripts.update --archive ../archive/archive.json --checks "$RUNNER_TEMP/vn.json"
           cd ../archive
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

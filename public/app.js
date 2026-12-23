@@ -192,7 +192,7 @@ function render() {
   $("app").innerHTML =
     page === "gia" ? home() : page === "theo-doi" ? tracking() : modelPage();
   $("footer").innerHTML =
-    `<footer><span>© VéVề 2027 · tdat_vemb · Giờ Việt Nam (UTC+7)</span><span>Nguồn giá &nbsp; ${ext("https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-hue", "BestPrice · Huế")} &nbsp; ${ext("https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-da-nang", "Đà Nẵng")}</span></footer>`;
+    `<footer><span>© VéVề 2027 · Giờ Việt Nam (UTC+7)</span><span>Nguồn giá &nbsp; ${ext("https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-hue", "BestPrice · Huế")} &nbsp; ${ext("https://www.bestprice.vn/ve-may-bay/ho-chi-minh-di-da-nang", "Đà Nẵng")}</span></footer>`;
 }
 function home() {
   const other = dest === "HUI" ? "DAD" : "HUI",

@@ -682,6 +682,19 @@ function modelPage() {
   const m = data.model;
   return `<section class="card page">
     <h1>Dự báo và kiểm thử</h1>
+    <h2>Ngày bay cố định, ngày mua thay đổi</h2>
+    <p>Với từng hãng, mô hình Random Forest dự báo tỷ lệ thay đổi đến từng ngày mua. Trọng số kết hợp với giữ nguyên giá được chọn để giảm sai số bình phương tương đối trên các dự báo quá khứ. Mỗi đợt huấn luyện chỉ dùng cặp quan sát đã kết thúc trước ngày kiểm thử. Bảng này dùng phần dữ liệu sau giai đoạn chọn trọng số.</p>
+    <div class="table"><table><thead><tr><th>Hãng</th><th>Kỳ kiểm thử</th><th>Số cặp</th><th>MAE</th><th>RMSE</th><th>RMSE giữ giá</th></tr></thead><tbody>${Object.entries(
+      data.outlook.booking,
+    )
+      .map(
+        ([a, m]) =>
+          `<tr><th>${airlines[a]}</th><td>${longDate(m.testStart)} – ${longDate(m.testEnd)}</td><td>${m.testN}</td><td>${vnd(m.testMAE)}</td><td>${vnd(m.testRMSE)}</td><td>${vnd(m.baselineRMSE)}</td></tr>`,
+      )
+      .join("")}</tbody></table></div>
+    <p>Đầu vào gồm số ngày còn lại, thứ của ngày mua và ngày bay, khoảng cách đến lễ và Tết, giá tương đối cùng chặng, biến động 1, 7, 14, 30 ngày nếu đã ghi nhận. Mỗi cặp giá luôn cùng hãng, cùng chặng, cùng ngày khởi hành. Mô hình học biến động tương đối, áp dụng lên tổng hiện tại và điều chỉnh phần thuế thay đổi khi biết giá gốc. Giả định VAT 10% từ 01/01/2027.</p>
+    <p>Vùng mờ cho ngày mua dùng phân vị 80 của sai số tuyệt đối chia cho giá ban đầu trên nhóm kỳ hạn có ít nhất 30 cặp và 5 ngày khởi hành. Khoảng này chưa tính sai lệch do khác chặng, dịp Tết hoặc biểu phí. Khuyến nghị so sánh tổng thấp nhất trong khoảng mua với mốc hôm nay, khi bằng nhau ưu tiên mua sớm. Chưa có thông tin tồn chỗ hay khuyến mãi.</p>
+    <h2>Mô hình bổ sung cho đáy giá gốc 7 ngày</h2>
     <p>Đáy là giá thấp nhất ghi nhận từ lúc xem đến hết 7 ngày tiếp theo, dừng vào ngày trước khi bay. Cùng chặng, hãng và ngày khởi hành, giá có thể đến từ những số hiệu chuyến khác nhau.</p>
     <h2>Kiểm thử theo thời gian · SGN → DAD, 2025</h2>
     ${score(m.historical)}
@@ -696,8 +709,8 @@ function modelPage() {
     <li><b>Ước tính đáy.</b> Rừng phân vị lấy trung vị của phân phối mức giảm từ 64 cây rồi quy đổi theo giá hiện tại. Phần trăm giảm là ước tính chưa hiệu chỉnh. Giai đoạn cận Tết, ngày bay xa và đường bay khác có thể sai số lớn.</li>
     <li><b>Quyết định.</b> Đợi một ngày khi còn trên 3 ngày, giá ngoài nhóm 20% rẻ nhất của hãng, mức tiết kiệm kỳ vọng từ 3,5%, xác suất giảm ít nhất 5% từ 35% và giá ngày mai dự báo tăng dưới 1%. Các ngưỡng là quy tắc tham khảo. Kiểm tra lại khi có giá mới.</li>
     </ol>
-    <h2>Dự báo theo ngày mua</h2>
-    <p>Với mỗi ngày tới, lấy trung bình mức thay đổi giá trong các lá của rừng, chỉ tính những mẫu quan sát được ngày đó. Mô hình học trên giá gốc. Bảng so sánh quy đổi sang tổng đã gồm thuế phí, giữ nguyên tổng đã được hãng báo. Dự báo dài dùng trung vị tỷ lệ giá cho cùng ngày bay trên dữ liệu Đà Nẵng năm 2025, với tối thiểu 8 cặp quan sát. Nếu không đủ mẫu thì giữ mức gần nhất. Kiểm thử ở dưới dùng giá ban đầu từ nguồn lịch sử.</p>
+    <h2>Đối chiếu mô hình cũ theo từng ngày trong tuần đầu</h2>
+    <p>Đây là kết quả riêng của mô hình 7 ngày trên giá gốc. Biểu đồ ngày mua sử dụng mô hình theo từng hãng ở đầu trang.</p>
     <div class="table"><table><thead><tr><th>Ngày mua</th><th>Số mẫu</th><th>MAE mô hình</th><th>MAE giữ giá</th></tr></thead><tbody>${m.historical.daily.map((r) => `<tr><td>+${r.day} ngày</td><td>${r.n}</td><td>${vnd(r.mae)}</td><td>${vnd(r.baseline)}</td></tr>`).join("")}</tbody></table></div>
     <h2>Hệ khuyến nghị và tổng chi phí</h2>
     <p>Gợi ý xếp theo tổng tiền gồm thuế, phí, hành lý và tiền đi tiếp đã chọn. Khi bằng tiền, ưu tiên ngày gần nhất với yêu cầu rồi đến sân bay Huế. Chỉ xếp hạng chuyến chính hãng có tổng tiền được kiểm tra cách đây dưới 60 phút. Giá từng hạng bạn nhập được so sánh riêng. Khoản mua thêm không tham gia dự báo.</p>
@@ -852,19 +865,14 @@ document.addEventListener("click", (e) => {
     dayFilter = d.dayFilter;
     return render();
   }
-  if (d.horizon) {
-    horizon = Number(d.horizon);
-    return render();
-  }
-  if (d.buy) {
-    highlightChart(b);
-    return;
-  }
+  if (changePurchase(d)) return;
+  if (d.day || d.chartDay || d.dest || d.range !== undefined) purchaseAir = "";
   if (d.chartDay) {
     selected = Number(d.chartDay);
     showAir = "";
     dayFilter = "all";
     render();
+    savePurchaseUrl();
     if (!b.classList.contains("hitColumn"))
       document
         .querySelector(".grid")
@@ -934,7 +942,7 @@ document.addEventListener("click", (e) => {
     return;
   } else if (d.dest) {
     dest = d.dest;
-    selected = null;
+    if (selected && !rowsAt().length) selected = null;
   } else if (d.day) {
     selected = Number(d.day);
     if (selected < 11) focus = false;
@@ -950,6 +958,7 @@ document.addEventListener("click", (e) => {
   } else return;
   $("dialog").close();
   render();
+  if (d.day || d.dest || d.range || "filter" in d) savePurchaseUrl();
   if (d.day)
     document
       .querySelector('.days [data-day="' + selected + '"]')
@@ -957,8 +966,8 @@ document.addEventListener("click", (e) => {
   if (d.dest) window.scrollTo({ top: 0, behavior: "smooth" });
   if (d.pick)
     $("detail").scrollIntoView({ behavior: "smooth", block: "center" });
-  if (d.day && matchMedia("(max-width: 850px)").matches)
-    $("detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (d.day)
+    $("purchase").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 window.addEventListener("hashchange", () => {
   $("dialog").close();
@@ -983,7 +992,8 @@ async function sync(manual = false) {
     const fresh = await response.json();
     if (
       !fresh.checks ||
-      !fresh.outlook?.items?.length ||
+      !fresh.outlook?.booking ||
+      !fresh.outlook.items?.length ||
       fresh.model?.version !== 2 ||
       !Array.isArray(fresh.quotes)
     )
@@ -1007,7 +1017,11 @@ async function sync(manual = false) {
   } catch {
     if (!data) {
       const saved = load("veve.recent", null);
-      if (saved?.outlook?.items?.length && saved?.model?.version === 2)
+      if (
+        saved?.outlook?.booking &&
+        saved.outlook.items?.length &&
+        saved?.model?.version === 2
+      )
         data = saved;
     }
     if (!data)
@@ -1021,6 +1035,10 @@ async function sync(manual = false) {
     $("refresh").classList.remove("busy");
     if (data) {
       render();
+      if (openPurchase) {
+        $("purchase")?.scrollIntoView({ block: "start" });
+        openPurchase = false;
+      }
       expirePrices();
       alerts();
     } else {
@@ -1030,6 +1048,7 @@ async function sync(manual = false) {
     }
   }
 }
+let openPurchase = restorePurchaseUrl();
 $("refresh").onclick = () => sync(true);
 sync();
 let expiry;

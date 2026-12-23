@@ -44,7 +44,7 @@ class OutlookTests(unittest.TestCase):
             self.assertGreater(r["total"], 0)
             self.assertEqual(
                 len(r["path"]),
-                min(30, (date.fromisoformat(r["depart"]) - today).days - 1),
+                (date.fromisoformat(r["depart"]) - today).days - 1,
             )
             self.assertNotEqual(r["kind"], "actual")
 

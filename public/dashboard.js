@@ -1,6 +1,5 @@
 // Read-only comparison view. Never feed modeled rows to watch or booking logic.
-let dayFilter = "all",
-  horizon = 7;
+let dayFilter = "all";
 const airColors = { VJ: "#e3424f", VN: "#008b88" };
 const bothAir = ["VJ", "VN"];
 const visibleAir = () => (carrier ? [carrier] : bothAir);
@@ -64,32 +63,11 @@ const rises = (rows) =>
     .filter((v) => v && v.diff > 0)
     .sort((a, b) => b.diff - a.diff);
 function bookSignal(r) {
-  if (!r || !r.path.length)
-    return ["Kiểm tra ngay", "Không còn đủ ngày để dự báo trước chuyến bay."];
-  const future = r.path.slice(0, 7);
-  const diff = future.at(-1) - r.total;
-  const change =
-    diff === 0
-      ? "đi ngang"
-      : (diff > 0 ? "tăng " : "giảm ") + vnd(Math.abs(diff));
-  const prefix = `Dự báo ${change} sau ${future.length} ngày. `;
-  if (!currentTotal(r) || !r.local || r.extended || r.forestDays < 1)
-    return [
-      r.wait && !r.extended ? "Theo dõi thêm" : "Kiểm tra giá hãng",
-      prefix +
-        "Chưa đủ dữ liệu để kết luận nên mua hay chờ. Kiểm tra lại tổng thanh toán trước khi đặt.",
-    ];
-  if (r.wait && future[0] <= r.total)
-    return [
-      "Chờ một ngày",
-      prefix +
-        "Nếu linh hoạt, so sánh lại vào " +
-        fmtDay(after(data.outlook.asOf, 1)) +
-        ".",
-    ];
   return [
-    "Cân nhắc mua ngay",
-    prefix + "Mô hình chưa cho thấy lợi ích rõ ràng khi chờ thêm.",
+    "Kiểm tra giá hãng",
+    currentTotal(r)
+      ? "Xác nhận lại chỗ và điều kiện trước khi đặt."
+      : "Mốc so sánh chưa được hãng xác nhận trong 60 phút qua.",
   ];
 }
 function summaryCards(rows) {
@@ -150,6 +128,7 @@ function lineGraph(
   isPurchase = false,
   extremes = [],
   surge,
+  purchase = null,
 ) {
   const plotted = series.flatMap((s) => s.points.filter(Boolean));
   if (!plotted.length)
@@ -174,7 +153,13 @@ function lineGraph(
   const n = labels.length,
     x = (i) => (n === 1 ? 50 : (i * 100) / (n - 1));
   const xy = (i, v) => x(i) + "," + y(v);
-  const tickCount = matchMedia("(max-width: 640px)").matches ? 6 : 15;
+  const tickCount = matchMedia("(max-width: 640px)").matches
+    ? isPurchase
+      ? 4
+      : 6
+    : isPurchase
+      ? 11
+      : 15;
   const stride = Math.ceil(n / tickCount);
   const lines = series
     .map(({ points, color }) => {
@@ -194,17 +179,28 @@ function lineGraph(
       points
         .map((r, i) =>
           r
-            ? `<i class="graphMark ${r.kind === "predicted" ? "hollow" : ""} ${extremes.includes(r) ? "record" : ""}" style="left:${x(i)}%;top:${y(r.total)}%;--series:${color}"></i>`
+            ? `<i class="graphMark ${r.kind === "predicted" ? "hollow" : ""} ${isPurchase ? (r === purchase.min ? "buyMin" : r === purchase.max ? "buyMax" : "") : extremes.includes(r) ? "record" : ""}" style="left:${x(i)}%;top:${y(r.total)}%;--series:${color}"></i>`
             : "",
         )
         .join(""),
     )
     .join("");
+  let overlay = "";
+  if (isPurchase) {
+    const nowIndex = labels.findIndex((d) => d.at === purchase.now);
+    const start = labels.findIndex((d) => d.at === purchase.min.at),
+      end = labels.findIndex((d) => d.at === purchase.windowEnd);
+    const half = n === 1 ? 50 : 50 / (n - 1);
+    const left = Math.max(0, x(start) - half);
+    overlay = `<div class="buyZone" style="left:${left}%;width:${Math.min(100, x(end) + half) - left}%"></div>
+      ${nowIndex >= 0 ? `<div class="todayLine" style="left:${x(nowIndex)}%"></div>` : ""}`;
+  }
   const peak = surge ? labels.indexOf(dayOf(surge.r)) : -1;
   return `<div class="visual ${isPurchase ? "buyGraph" : "flightGraph"}">
  <div class="plotArea">
  ${Array.from({ length: count + 1 }, (_, i) => `<div class="gridTick" style="top:${y(bottom + step * i)}%"><span>${compact(bottom + step * i)}</span></div>`).join("")}
  ${peak > 0 ? `<div class="riseZone" style="left:${x(peak - 1)}%;width:${x(1) - x(0)}%"></div>` : ""}
+ ${overlay}
  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
  ${markers}
  ${labels
@@ -214,7 +210,7 @@ function lineGraph(
        .join(" ");
      const tick =
        i === 0 || i === n - 1 || (i % stride === 0 && i <= n - 1 - stride / 2);
-     return `<button class="hitColumn ${i === active ? "active" : ""}" style="left:${x(i)}%;width:${(n > 1 && (i === 0 || i === n - 1) ? 50 : 100) / Math.max(1, n - 1)}%" ${isPurchase ? 'data-buy="' + i + '"' : 'data-chart-day="' + label + '"'} aria-pressed="${i === active}" aria-label="${isPurchase ? label.full : "Bay " + pad(label) + "/01"} · ${desc}">${tick ? `<span>${isPurchase ? label.short : pad(label)}</span>` : ""}</button>`;
+     return `<button class="hitColumn ${i === active ? "active" : ""}" style="left:${x(i)}%;width:${(n > 1 && (i === 0 || i === n - 1) ? 50 : 100) / Math.max(1, n - 1)}%" ${isPurchase ? 'data-buy="' + i + '"' : 'data-chart-day="' + label + '"'} aria-pressed="${i === active}" aria-label="${isPurchase ? "Mua " + label.full : "Bay " + pad(label) + "/01"} · ${desc}">${tick ? `<span>${isPurchase ? label.short : pad(label)}</span>` : ""}</button>`;
    })
    .join("")}</div></div>`;
 }
@@ -310,15 +306,8 @@ function unifiedDetail() {
   if (!r)
     return `<h2>${pad(selected)}/01/2027</h2><p class="leadNote">Chưa đủ dữ liệu. Kiểm tra trực tiếp trên hãng.</p>${bothAir.map((a) => searchButton(a, "secondary")).join("")}`;
   const q = dailyQuotes().find((t) => t.air === r.air);
-  const neighbors = ordered(
-    compareRows().filter(
-      (t) =>
-        t.air === r.air && Math.abs(dayOf(t) - selected) === 1 && inRange(t),
-    ),
-  );
-  const alternative = neighbors[0];
   const gap = rows.length === 2 ? rows[0].total - rows[1].total : null;
-  const [title, text] = bookSignal(r);
+
   return `<div class="heading"><h2>${weekday(selected)}, ${pad(selected)}/01/2027</h2><button class="seeTiers" data-action="tiers">Hạng vé ${icon("down", 14)}</button></div>
  <div class="fareList">${bothAir
    .map((air) => {
@@ -334,96 +323,23 @@ function unifiedDetail() {
  ${r.base ? `<div><span>${r.source === "screen" ? "Giá trên ảnh" : "Giá gốc"}</span><b>${vnd(r.base)}</b></div>` : ""}
  </div>
  <p class="explainSource">${r.source === "screen" ? "Tạm coi giá khởi điểm trong ảnh là giá gốc để ước tính. Ảnh chưa cho biết tổng sau thuế. Đã loại mức BestPrice bị lệch." : r.kind === "predicted" ? "Chưa có giá của chuyến phù hợp. Ước tính từ các ngày gần nhất cùng hãng và chặng." : r.source === "carrier" ? (currentTotal(r) ? "Giá hãng đã gồm thuế tại thời điểm kiểm tra." : "Giá hãng đã lưu, chưa xác nhận còn chỗ.") : "Tạm tính thuế phí theo biểu phí hãng. Lịch BestPrice có thể trễ."} ${q ? `<button data-fees="${keyOf(q)}">Chi tiết giá</button>` : ""}</p>
- <div class="adjacent">${neighbors
-   .sort((a, b) => dayOf(a) - dayOf(b))
-   .map(
-     (v) =>
-       `<button data-day="${dayOf(v)}"><small>${dLabel(v)} · ${v.air}</small><strong>${markPrice(v)}</strong></button>`,
-   )
-   .join("")}</div>
- ${alternative?.total < r.total ? `<p class="deal">Đổi sang ${dLabel(alternative)} có thể tiết kiệm ${vnd(r.total - alternative.total)}.</p>` : ""}
- <div class="advice caution"><h3>${icon("time", 19)} ${title}</h3><p>${text}</p></div>
+ <button class="primary jumpBuy" data-go="purchase">${icon("chart", 17)} Dự đoán ngày mua ${icon("down", 15)}</button>
  <div class="actions">${searchButton(r.air, "primary")}${q ? `<button class="secondary" data-watch="${keyOf(q)}">${icon("bell", 16)}${tracked(q) ? "Đã lưu" : "Theo dõi"}</button>` : ""}</div>
- ${q ? `<button data-info="${keyOf(q)}" class="more">Lịch sử và dự báo chi tiết ${icon("arrow", 14)}</button>` : ""}
+ ${q ? `<button data-info="${keyOf(q)}" class="more">Dữ liệu gốc và mô hình 7 ngày ${icon("arrow", 14)}</button>` : ""}
  ${googleButton()}`;
-}
-function purchaseSeries(r) {
-  // Preserve the original timestamps. A trend never borrows another departure's history.
-  const useCarrier = r.source === "carrier" && r.carrierHistory.length;
-  const raw = useCarrier
-    ? r.carrierHistory
-    : r.source === "screen"
-      ? []
-      : r.history;
-  const many = new Set(raw.map((p) => p[0].slice(0, 10))).size > 2;
-  const history = many
-    ? [...new Map(raw.map((p) => [p[0].slice(0, 10), p])).values()]
-    : raw;
-  const points = history.map(([at, total]) => ({
-    at,
-    total,
-    kind: "reference",
-    full: stamp(at),
-    short: many ? fmtDay(at) : at.slice(11, 16),
-  }));
-  const origin = data.outlook.asOf;
-  if (
-    !points.length ||
-    points.at(-1).total !== r.total ||
-    points.at(-1).at.slice(0, 10) !== origin
-  )
-    points.push({
-      at: origin,
-      total: r.total,
-      kind: r.kind,
-      full: fmtDay(origin) + " · Mốc ước tính",
-      short: fmtDay(origin),
-    });
-  const index = points.length - 1;
-  r.path.slice(0, horizon).forEach((total, i) => {
-    const at = after(origin, i + 1);
-    points.push({
-      at,
-      total,
-      kind: "predicted",
-      full: fmtDay(at) + " · Dự đoán",
-      short: fmtDay(at),
-    });
-  });
-  return { points, index, raw, useCarrier };
-}
-function purchaseText(p) {
-  return `<span>${p.full}</span><strong>${p.kind === "predicted" ? "≈ " : ""}${vnd(p.total)}</strong>`;
-}
-function purchaseGraph(r) {
-  if (!r) return "";
-  const { points, index, raw, useCarrier } = purchaseSeries(r);
-  const range = Math.min(horizon, r.path.length);
-  const lowest = points
-    .slice(index)
-    .reduce((a, b) => (a.total <= b.total ? a : b));
-  const days = new Set(raw.map((p) => p[0].slice(0, 10))).size;
-  const diff = points.at(-1).total - r.total;
-  return `<section class="card analysis buyPanel" id="purchase"><div class="heading"><div><h2>Giá theo thời điểm mua</h2><p class="leadNote">${airlines[r.air]} · SGN → ${r.dest} · Bay ngày ${dLabel(r)}/2027</p></div>
- <div class="chips">${[7, 14, 30].map((n) => `<button data-horizon="${n}" aria-pressed="${n === horizon}">${n} ngày</button>`).join("")}</div></div>
- <div class="readout" id="buyReadout">${purchaseText(points[index])}</div>
- ${lineGraph([{ name: r.air, points, color: airColors[r.air] }], points, index, true)}
- <div class="graphKey"><span class="solidKey">${!raw.length ? "Mốc ước tính" : useCarrier ? "Lịch sử trên hãng" : "Lịch sử BestPrice quy đổi"}</span><span class="dashKey">Dự đoán theo ngày mua</span><span>${raw.length} lần ghi nhận · ${days} ngày</span></div>
- <div class="purchaseSummary"><div><span>Đáy trên đường dự báo</span><b>≈ ${vnd(lowest.total)} · ${fmtDay(lowest.at)}</b></div><div><span>Thay đổi sau ${range} ngày</span><b>${diff ? (diff > 0 ? "+" : "−") + vnd(Math.abs(diff)) : "Không đổi"}</b></div>${r.floor ? `<div><span>Đáy mô hình phân vị · ${r.forestDays} ngày</span><b>≈ ${vnd(r.floor)}</b></div>` : ""}</div>
- <p class="leadNote">${range < horizon ? "Chỉ còn " + range + " ngày dự báo trước khi bay. " : ""}${days < 2 ? "Chưa đủ lịch sử nhiều ngày cho vé này. " : ""}${r.forestDays ? "Dùng rừng ngẫu nhiên trong " + r.forestDays + " ngày đầu. " : ""}${r.extended ? "Ngày bay ngoài phạm vi huấn luyện. " : ""}${range > r.forestDays ? "Phần còn lại dùng trung vị biến động theo thời gian trước chuyến bay từ Đà Nẵng 2025. Khi thiếu mẫu, giữ nguyên mức gần nhất và điều chỉnh thuế nếu biết giá gốc. " : ""}Các mốc ghi nhận trong ngày được xếp theo thứ tự thời gian. Độ tin cậy thấp cho tháng 1/2027.</p></section>`;
 }
 function methodology() {
   const validation = data.outlook.validation;
   return `<section class="card comparison methods"><div class="heading"><h2>Nguồn giá và phương pháp dự báo</h2><a href="#mo-hinh">Xem kiểm thử ${icon("arrow", 15)}</a></div>
  <p class="leadNote">Ưu tiên tổng tiền của đúng chuyến trên hãng. Giá lưu và giá gốc BestPrice cộng thuế phí chỉ để tham khảo. Không tính hành lý mua thêm. Các ngày thiếu giá dùng tối đa 5 ngày gần nhất cùng hãng, cùng chặng, kết hợp nội suy, thứ trong tuần, số ngày trước chuyến bay và khoảng cách đến Tết 06/02/2027. Nhu cầu cận Tết được phản ánh qua giá lân cận, chưa đo trực tiếp.</p>
- <p class="leadNote">Vùng mờ dùng phân vị 80% của sai số tuyệt đối khi lần lượt ẩn từng ngày rồi dự đoán lại. Đây là khoảng tham khảo, chưa bao gồm sai số biểu phí. Sai số trung bình trên chặng đang chọn</p>
+ <p class="leadNote">Ở biểu đồ so sánh ngày bay, vùng mờ dùng phân vị 80% của sai số tuyệt đối khi lần lượt ẩn từng ngày rồi dự đoán lại. Đây là khoảng tham khảo, chưa bao gồm sai số biểu phí. Sai số trung bình trên chặng đang chọn</p>
  <div class="methodScores">${bothAir
    .map((a) => {
      const v = validation[dest + "-" + a];
      return `<span>${a} · ${v ? vnd(v.mae) + " trên " + v.n + " ngày" : "Chưa đủ mẫu"}</span>`;
    })
    .join("")}</div>
- <p class="leadNote">Đáy trên đường dự báo là điểm thấp nhất của các giá từng ngày. Đáy phân vị là trung vị của các mức thấp nhất dự đoán trong cả kỳ. Hai kết quả có thể khác nhau. Lịch thu thập tự động mỗi 6 giờ. Giờ Việt Nam.</p></section>`;
+ <p class="leadNote">Dự báo ngày mua giữ nguyên ngày khởi hành. Điểm thấp nhất dự kiến là giá thấp nhất trong khoảng bạn chọn. Mỗi hãng dùng một rừng ngẫu nhiên kết hợp với mốc giá hiện tại. Chưa có dữ liệu về số chỗ và khuyến mãi. Lịch thu thập tự động mỗi 6 giờ. Giờ Việt Nam.</p></section>`;
 }
 function dashboard() {
   const rows = ordered(
@@ -431,7 +347,6 @@ function dashboard() {
   );
   if (selected === null || iso(selected) <= today())
     selected = rows.length ? dayOf(rows[0]) : 11;
-  const r = activeRow();
   const alt = ordered(
     compareRows(dest === "HUI" ? "DAD" : "HUI").filter(
       (t) => inRange(t) && visibleAir().includes(t.air),
@@ -439,9 +354,10 @@ function dashboard() {
   )[0];
   return `${tripHeader()}
  ${data.mode !== "live" || data.outlook.asOf !== today() ? `<div class="notice">${icon("info")} ${data.mode === "partial" ? "Thiếu dữ liệu mới cho " + data.missing.join(", ") + ". " : ""}Dùng dữ liệu lưu và ước tính tại ${stamp(data.generated)}. Không coi giá lưu là giá còn bán.</div>` : ""}
- ${summaryCards(rows)}${mainGraph(rows)}
  <div class="grid">${dashboardCalendar(rows)}<aside class="card detail" id="detail">${unifiedDetail()}</aside></div>
- ${purchaseGraph(r)}
+ ${purchasePanel()}
+ <div class="otherDates"><h2>Nếu bạn muốn đổi ngày bay</h2><p class="leadNote">Phần này so sánh các ngày khởi hành khác nhau.</p></div>
+ ${summaryCards(rows)}${mainGraph(rows)}
  ${suggestions()}
  ${alt ? `<button class="card alternative" data-dest="${alt.dest}">${icon("swap", 19)} <span>Đến <b>${cities[alt.dest]}</b> · ${alt.air} từ <strong>${markPrice(alt)}</strong> · ${dLabel(alt)}/2027</span>${icon("arrow", 18)}</button>` : ""}
  ${compare()}${methodology()}`;
@@ -458,8 +374,7 @@ function highlightChart(target) {
       Number(col.dataset.chartDay),
     );
   } else {
-    const p = purchaseSeries(activeRow()).points[Number(col.dataset.buy)];
-    if (p) $("buyReadout").innerHTML = purchaseText(p);
+    inspectPurchase(Number(col.dataset.buy));
   }
 }
 for (const event of ["pointerover", "focusin", "pointerdown"])

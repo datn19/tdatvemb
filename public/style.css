@@ -2886,3 +2886,557 @@ dialog .actions textarea {
     grid-template-rows: 18px repeat(3, minmax(64px, 1fr));
   }
 }
+
+/* Fixed departure, variable purchase date */
+#purchase {
+  margin: 22px 0;
+  scroll-margin: 12px;
+}
+.jumpBuy {
+  margin-bottom: 10px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  padding: 12px 8px;
+  font-size: 13px;
+  margin-top: 16px;
+}
+.buyControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 19px 24px;
+}
+.lockedDate {
+  display: grid;
+  gap: 11px;
+  flex-shrink: 0;
+}
+.lockedDate small,
+.purchaseFilters small,
+.purchaseFilters label,
+.bookingStats small,
+.buyTip small,
+.axisCaption,
+.purchaseX,
+.airTrends small,
+.previousQuotes summary {
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.lockedDate b {
+  font-size: 20px;
+  display: block;
+  margin-top: 5px;
+  letter-spacing: -0.6px;
+}
+.lockedDate button {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.purchaseFilters {
+  display: grid;
+  gap: 11px;
+}
+#buyRange,
+.purchaseFilters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#buyRange {
+  gap: 15px;
+}
+.purchaseFilters .chips,
+.bookingTable .chips {
+  margin: 0;
+}
+#buyRange input {
+  background: #fff;
+  border: 1px solid #dce0ef;
+  border-radius: 10px;
+  min-width: 126px;
+  color: var(--ink);
+  font-size: 13px;
+  padding: 8px;
+  font-variant-numeric: tabular-nums;
+}
+#buyRange button {
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 12px;
+}
+.bookingStats {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+}
+.bookingStats .statBox {
+  padding: 15px 13px;
+  gap: 7px;
+}
+.bookingStats .statBox span {
+  font-size: 11.5px;
+}
+.bookingStats .statBox strong {
+  font-size: clamp(15px, 1.36vw, 20px);
+}
+.bookingStats .statBox small {
+  font-size: 10.5px;
+}
+.bookingStats .statBox:first-child strong {
+  color: var(--ink);
+}
+.bookingStats .statBox:nth-child(2) strong,
+.bookingStats .statBox:nth-child(3) strong {
+  color: var(--green);
+}
+.bookingStats .statBox:last-child {
+  background: linear-gradient(115deg, #f0efff, #faf9ff);
+  color: var(--dark);
+  border-color: #dbd8ff;
+}
+.buyPanel h2 {
+  font-size: clamp(17px, 1.63vw, 23px);
+  letter-spacing: -0.55px;
+}
+.buyTip {
+  display: grid;
+  grid-template-columns: 0.82fr 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 18px;
+  background: #f7f7fc;
+  border-radius: 15px;
+  margin: 19px 0 15px;
+  font-size: 13px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.buyTip > div:not(:first-child) {
+  border-left: 1px solid #dee1ed;
+  padding-left: 18px;
+}
+.buyTip b {
+  white-space: nowrap;
+}
+.buyTip small,
+.bookingTable td small {
+  display: block;
+  font-size: 11px;
+}
+.buyTip .tipDate strong {
+  color: var(--dark);
+  font-size: 15px;
+}
+.seriesName {
+  color: var(--air);
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 600;
+  margin-right: 6px;
+}
+.seriesName i {
+  background: currentColor;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.buyGraph .plotArea {
+  height: clamp(255px, 26vw, 360px);
+}
+.buyPanel .buyGraph {
+  padding-top: 12px;
+}
+.axisCaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.purchaseX {
+  text-align: center;
+  margin: 2px 0 17px;
+}
+.buyPanel .graphKey {
+  justify-content: center;
+  font-size: 11px;
+}
+.buyZone,
+.todayLine {
+  position: absolute;
+  inset-block: 0;
+  pointer-events: none;
+}
+.buyZone,
+.windowKey:before {
+  background: #dff6ed;
+}
+.todayLine,
+.nowKey:before {
+  border-left: 2px dashed var(--dark);
+}
+.buyGraph .hitColumn.active:not(.hovered):before {
+  content: none;
+}
+.buyGraph .hitColumn.hovered:before {
+  border-color: #637694;
+}
+.bestKey:before,
+.worstKey:before,
+.windowKey:before,
+.nowKey:before {
+  content: "";
+  display: inline-block;
+  height: 10px;
+}
+.bestKey:before,
+.worstKey:before {
+  width: 10px;
+  background: #069965;
+  border-radius: 50%;
+}
+.worstKey:before {
+  background: #cc2639;
+}
+.windowKey:before {
+  width: 18px;
+  border: 1px solid #b3e9d5;
+}
+.buyGraph .graphMark {
+  height: 8px;
+  width: 8px;
+}
+.buyGraph .graphMark:is(.buyMin, .buyMax) {
+  width: 14px;
+  height: 14px;
+  background: #07955d;
+  border: 2px solid white;
+  box-shadow: 0 0 0 3px #07955d33;
+  z-index: 1;
+}
+.buyGraph .graphMark.buyMax {
+  background: #ce2134;
+  box-shadow: 0 0 0 3px #ce213431;
+}
+@keyframes buyReveal {
+  from {
+    clip-path: inset(-10% 100% -10% -10%);
+  }
+  to {
+    clip-path: inset(-10% -10% -10% -10%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .buyGraph .plotArea svg {
+    animation: buyReveal 0.55s ease-out;
+  }
+}
+.bookingAdvice,
+.bookingTable,
+.previousQuotes {
+  margin-top: 18px;
+  padding: 22px 26px;
+}
+.bookingAdvice h2,
+.bookingTable .heading,
+.otherDates {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bookingAdvice h2 svg {
+  color: var(--accent);
+}
+.bookingAdvice p,
+.previousQuotes p {
+  font-size: 13px;
+  line-height: 1.65;
+  margin-top: 9px;
+  color: #475774;
+}
+.decision b {
+  color: var(--dark);
+}
+.airTrends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.airTrends article {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.airTrends strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 17px;
+}
+.airTrends p {
+  margin: 4px 0;
+}
+.bookingAdvice .bookingLimit {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: #80510d;
+  background: #fff8e8;
+  border-radius: 11px;
+  padding: 12px 14px;
+  font-size: 12px;
+}
+.bookingLimit svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+#purchase .table {
+  max-height: 475px;
+  margin-top: 18px;
+  scrollbar-width: thin;
+}
+#purchase thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 1px var(--line);
+}
+#purchase th,
+#purchase td {
+  padding: 12px;
+}
+.bookingTable td small {
+  margin-top: 3px;
+  color: var(--sub);
+}
+.bookingTable .bestRow {
+  background: #effaf5;
+}
+.bookingTable .bestRow th button,
+.bookingTable td small.decrease {
+  color: var(--green);
+}
+.bookingTable td small.increase {
+  color: #bc3343;
+}
+.bookingTable th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dark);
+  font-weight: 600;
+}
+#purchase tbody tr:first-child {
+  color: inherit;
+}
+.bookingTable .level {
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.bookingTable .low {
+  background: #def7ee;
+  color: #066d52;
+}
+.bookingTable .mid {
+  background: #fff4d8;
+  color: #79500a;
+}
+.bookingTable .high {
+  background: #ffeaee;
+  color: #a42039;
+}
+.previousQuotes summary {
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--dark);
+}
+.otherDates {
+  margin: 30px 0 6px;
+}
+.otherDates .leadNote {
+  margin: 0;
+}
+@media (max-width: 1120px) {
+  .bookingStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .buyTip {
+    grid-template-columns: 0.78fr 1fr 1fr;
+  }
+  .buyTip > div:not(:first-child) {
+    padding-left: 10px;
+  }
+}
+@media (max-width: 850px) {
+  .buyControls {
+    display: grid;
+    padding: 18px;
+    gap: 16px;
+  }
+  .lockedDate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .buyTip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .buyTip .tipDate {
+    grid-column: 1/-1;
+    display: flex;
+    gap: 5px 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .buyTip > div:nth-child(2) {
+    border: none;
+    padding: 0;
+  }
+  .buyPanel .seriesSwitch {
+    margin-top: 4px;
+  }
+  .buyTip b {
+    display: block;
+  }
+}
+@media (max-width: 640px) {
+  #purchase {
+    margin: 14px 0;
+  }
+  .buyControls,
+  .bookingAdvice,
+  .bookingTable,
+  .previousQuotes {
+    padding: 15px 13px;
+    min-width: 0;
+  }
+  .buyControls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lockedDate b {
+    font-size: 16px;
+  }
+  .lockedDate button {
+    font-size: 11px;
+  }
+  .lockedDate small,
+  .purchaseFilters small {
+    font-size: 11px;
+  }
+  .purchaseFilters .chips button {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .purchaseFilters .chips {
+    gap: 6px;
+  }
+  #buyRange {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #buyRange label {
+    gap: 4px;
+    font-size: 11px;
+  }
+  #buyRange button {
+    grid-column: 1/-1;
+    padding: 8px;
+  }
+  #buyRange input {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+  .bookingStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .bookingStats .statBox {
+    padding: 10px;
+    gap: 4px;
+  }
+  .bookingStats .statBox span {
+    font-size: 10px;
+  }
+  .bookingStats .statBox strong {
+    font-size: 15px;
+  }
+  .bookingStats .statBox small {
+    font-size: 10px;
+  }
+  .buyTip {
+    padding: 10px;
+    gap: 7px;
+    font-size: 11px;
+    margin: 12px 0;
+  }
+  .buyTip small {
+    font-size: 10px;
+  }
+  .buyTip .tipDate strong {
+    font-size: 12px;
+  }
+  .buyPanel .buyGraph {
+    padding-left: 40px;
+    padding-right: 17px;
+  }
+  .buyGraph .plotArea {
+    height: 234px;
+  }
+  .buyGraph .graphMark:not(.buyMin, .buyMax) {
+    width: 5px;
+    height: 5px;
+    border-width: 1.5px;
+  }
+  .buyGraph .hitColumn span,
+  .buyGraph .gridTick span {
+    font-size: 9px;
+  }
+  .buyGraph .gridTick span {
+    right: calc(100% + 7px);
+  }
+  .buyPanel .graphKey {
+    gap: 7px 12px;
+    justify-content: flex-start;
+    font-size: 10px;
+  }
+  .bookingTable .leadNote {
+    font-size: 11px;
+  }
+  .bookingTable table {
+    font-size: 11px;
+  }
+  #purchase th,
+  #purchase td {
+    padding: 10px 7px;
+  }
+  .bookingTable td small {
+    font-size: 10px;
+  }
+  .bookingTable tr th:first-child {
+    position: sticky;
+    left: 0;
+    background: white;
+    box-shadow: 1px 0 var(--line);
+  }
+  .bookingTable thead tr th:first-child {
+    background: #f6f7fc;
+  }
+  .bookingTable .bestRow th:first-child {
+    background: #effaf5;
+  }
+}

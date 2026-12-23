@@ -18,7 +18,7 @@ from airfare.verification import apply_checks
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 ARCHIVE = "https://raw.githubusercontent.com/datn19/tdatvemb/fare-data/"
-RATIOS = json.loads((DATA / "ratios.json").read_text())
+BOOKING = json.loads((DATA / "booking.json").read_text())
 LOCK = Lock()
 CACHE = {}
 
@@ -49,6 +49,7 @@ def load_archive():
             raise ValueError("Incompatible archive")
         model = model if model.get("version") == 2 else bundle()[1]
         model["carrierChecks"] = archive.get("checks", [])
+        model["booking"] = archive.get("booking", BOOKING)
         return rows, model, True
     except (KeyError, ValueError, TypeError, OSError):
         return (*bundle(), False)
@@ -98,7 +99,7 @@ def assemble(rows, model, now, missing=(), mode="saved", archive=False):
         now,
         mode,
         missing,
-        RATIOS,
+        model.get("booking", BOOKING),
         {
             (c["dest"], c["air"], c["depart"])
             for c in checks.values()
@@ -117,7 +118,9 @@ def assemble(rows, model, now, missing=(), mode="saved", archive=False):
         "missing": list(missing),
         "quotes": quotes,
         "model": {
-            k: v for k, v in model.items() if k not in ("trees", "carrierChecks")
+            k: v
+            for k, v in model.items()
+            if k not in ("trees", "carrierChecks", "booking")
         },
     }
 
@@ -140,7 +143,10 @@ def refresh():
 
 def get_fares():
     with LOCK:
-        if CACHE.get("expires", 0) < time.monotonic():
+        if (
+            CACHE.get("expires", 0) < time.monotonic()
+            or CACHE["result"]["outlook"]["asOf"] != now_vn().date().isoformat()
+        ):
             result = refresh()
             CACHE.update(
                 result=result,

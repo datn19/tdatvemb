@@ -4,6 +4,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from statistics import median
 
+from airfare.booking import attach
 from airfare.observations import disputed
 from airfare.pricing import estimate
 from airfare.verification import validate
@@ -59,48 +60,8 @@ def errors(support, today):
     }
 
 
-def purchase(row, base, forecast, today, changes):
-    """First week from the forest. Later days use matched historical price ratios."""
-    depart = date.fromisoformat(row["depart"])
-    limit = min(30, (depart - today).days - 1)
-    path = []
-    daily = (forecast or {}).get("daily", [])
-    steps = min(limit, len(daily))
-    anchor = daily[steps - 1] if steps else base
-    ratio = 1
-    coverage = max(
-        (int(k.split("-")[1]) for k in changes if k.startswith(row["air"] + "-")),
-        default=0,
-    )
-    start = max(steps, (depart - today).days - coverage)
-    matched = 0
-    for i in range(1, limit + 1):
-        if i <= steps:
-            price = estimate(row["air"], daily[i - 1], today + i * DAY)["total"]
-        else:
-            # A supported lead-time ratio only uses pairs from the same departure.
-            lead = (depart - today).days - start
-            sample = changes.get(f"{row['air']}-{lead}-{i - start}")
-            if sample and sample[1] >= 8:
-                ratio = sample[0]
-                matched += 1
-            if anchor:
-                price = estimate(row["air"], round(anchor * ratio), today + i * DAY)[
-                    "total"
-                ]
-            else:
-                price = round(row["total"] * ratio)
-        path.append(price)
-    row.update(path=path, forestDays=steps, matchedDays=matched)
-    if steps:
-        row["extended"] = forecast["extended"]
-        row["local"] = forecast["local"]
-        row["wait"] = forecast["wait"]
-        row["floor"] = estimate(row["air"], forecast["floor"], today)["total"]
-
-
 def build(
-    rows, quotes, observations, checks, now, mode, missing, changes, unavailable=()
+    rows, quotes, observations, checks, now, mode, missing, models, unavailable=()
 ):
     today = now.date()
     result = []
@@ -141,7 +102,7 @@ def build(
                 key = (dest, air, d.isoformat())
                 q = market.get(key)
                 ref = direct.get(key)
-                base = pred = None
+                base = None
                 if q and q.get("verified") and not q["pricing"]["estimated"]:
                     total = q["pricing"]["total"]
                     at = q["at"]
@@ -152,7 +113,6 @@ def build(
                     )
                     source = "carrier"
                     base = q["price"]
-                    pred = q.get("forecast")
                 elif (
                     ref
                     and ref.get("kind") == "flight"
@@ -168,14 +128,11 @@ def build(
                     kind, source = "reference", "carrier"
                     if q:
                         base = q["price"]
-                        pred = q.get("forecast")
                 elif q and q.get("price"):
                     base = q["price"]
                     at = q["at"]
                     total = estimate(air, base, today)["total"]
                     kind, source = "reference", "bestprice"
-                    if at[:10] == today.isoformat():
-                        pred = q.get("forecast")
                 elif ref and ref.get("from"):
                     # Only a scenario, never a tax-verified fare.
                     base = ref["from"]
@@ -187,10 +144,8 @@ def build(
                     kind, source = "reference", "cache"
                 else:
                     continue
-                if pred and (not q or q["at"][:10] != today.isoformat()):
-                    pred = None
                 anchors[d] = total
-                meta[d] = (kind, source, at, base, pred)
+                meta[d] = (kind, source, at, base)
             report = errors(anchors, today)
             diagnostics[group] = report
             if not anchors:
@@ -201,14 +156,13 @@ def build(
                 key = dest, air, d.isoformat()
                 total = anchors.get(d)
                 if total:
-                    kind, source, at, base, pred = meta[d]
+                    kind, source, at, base = meta[d]
                 else:
                     total = neighbors(d, anchors, today)
-                    kind, source, at, base, pred = (
+                    kind, source, at, base = (
                         "predicted",
                         "neighbors",
                         max(v[2] for v in meta.values()),
-                        None,
                         None,
                     )
                 item = {
@@ -226,6 +180,7 @@ def build(
                 if report and report["spread"] and kind != "actual":
                     spread = report["spread"]
                     item.update(low=max(1, total - spread), high=total + spread)
-                purchase(item, base, pred, today, changes)
                 result.append(item)
-    return {"items": result, "validation": diagnostics, "asOf": today.isoformat()}
+    outlook = {"items": result, "validation": diagnostics, "asOf": today.isoformat()}
+    attach(outlook, models)
+    return outlook

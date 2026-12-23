@@ -11,12 +11,14 @@ from urllib.request import urlopen
 
 from airfare.model import FEATURES, Panel, forecast, group_latest
 from airfare.observations import disputed, references
+from airfare.outlook import build
 from airfare.pricing import price_quote
 from airfare.source import collect, now_vn, read_csv
 from airfare.verification import apply_checks
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 ARCHIVE = "https://raw.githubusercontent.com/datn19/tdatvemb/fare-data/"
+RATIOS = json.loads((DATA / "ratios.json").read_text())
 LOCK = Lock()
 CACHE = {}
 
@@ -37,7 +39,7 @@ def load_archive():
         return (*bundle(), False)
     try:
         with urlopen(ARCHIVE + "archive.json", timeout=5) as resp:
-            archive = json.loads(resp.read(4_000_000))
+            archive = json.loads(resp.read(8_000_000))
         rows, model = read_csv(archive["csv"]), archive["model"]
         if (
             not rows
@@ -53,7 +55,8 @@ def load_archive():
 
 
 def assemble(rows, model, now, missing=(), mode="saved", archive=False):
-    rows = group_latest([r for r in rows if datetime.fromisoformat(r["at"]) <= now])
+    captures = [r for r in rows if datetime.fromisoformat(r["at"]) <= now]
+    rows = group_latest(captures)
     panel = Panel.bestprice(rows)
     latest, history = {}, {}
     for r in sorted(rows, key=lambda row: row["at"]):
@@ -86,9 +89,26 @@ def assemble(rows, model, now, missing=(), mode="saved", archive=False):
             }
         )
     quotes, checks = apply_checks(quotes, now, model.get("carrierChecks"))
+    observations = references(now, model.get("carrierChecks"))
+    outlook = build(
+        captures,
+        quotes,
+        observations,
+        model.get("carrierChecks", []),
+        now,
+        mode,
+        missing,
+        RATIOS,
+        {
+            (c["dest"], c["air"], c["depart"])
+            for c in checks.values()
+            if c["kind"] == "noEconomy"
+        },
+    )
     return {
+        "outlook": outlook,
         "checks": checks,
-        "observations": references(now, model.get("carrierChecks")),
+        "observations": observations,
         "conflicts": conflicts,
         "source": "BestPrice",
         "generated": now.isoformat(),

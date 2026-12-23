@@ -7,7 +7,8 @@ from pathlib import Path
 from airfare.model import group_latest
 from airfare.service import DATA, assemble, bundle
 from airfare.source import collect, now_vn, read_csv, serialize
-from airfare.verification import CHECKS, merge_checks
+from airfare.verification import CHECKS, validate
+from scripts.storage import persist
 
 ROOT = DATA.parent
 
@@ -17,12 +18,13 @@ def update(archive=None, offline=False, retrain=True, checks_file=None):
     rows = read_csv(path.read_text())
     now = now_vn()
     checks = json.loads(CHECKS.read_text())
+    all_checks = list(checks)
     if archive and archive.exists():
         old = json.loads(archive.read_text())
         rows.extend(read_csv(old["csv"]))
-        checks = merge_checks(checks, old.get("checks", []))
+        all_checks.extend(old.get("checks", []))
     if checks_file and checks_file.exists():
-        checks = merge_checks(checks, json.loads(checks_file.read_text()))
+        all_checks.extend(json.loads(checks_file.read_text()))
 
     if not offline:
         fresh, missing = collect(now)
@@ -31,21 +33,29 @@ def update(archive=None, offline=False, retrain=True, checks_file=None):
         print("Received", len(fresh), "quotes. Unavailable:", missing)
         rows.extend(fresh)
     unique = {(r["at"], r["dest"], r["air"], r["depart"]): r for r in rows}
-    rows = group_latest(unique.values())
+    raw = list(unique.values())
+    if archive:
+        csv, all_checks = persist(
+            archive.with_name("fares.sqlite"),
+            raw,
+            [c for c in all_checks if validate(c)],
+        )
+        raw = read_csv(csv)
+    rows = group_latest(raw)
     path.write_text(serialize(rows))
     if retrain:
         from scripts.training import train
 
         train()
     rows, model = bundle()
-    snapshot = assemble(rows, {**model, "carrierChecks": checks}, now)
+    snapshot = assemble(raw, {**model, "carrierChecks": all_checks}, now)
     (ROOT / "public" / "snapshot.json").write_text(
         json.dumps(snapshot, separators=(",", ":")) + "\n"
     )
     if archive:
         archive.write_text(
             json.dumps(
-                {"csv": path.read_text(), "model": model, "checks": checks},
+                {"csv": csv, "model": model, "checks": all_checks},
                 separators=(",", ":"),
             )
             + "\n"

@@ -55,7 +55,7 @@ def current_rows(stamp):
     """Reject offline, incomplete, stale and mismatched data before comparing."""
     try:
         with urlopen(API, timeout=18) as resp:
-            state = json.loads(resp.read(1500000))
+            state = json.loads(resp.read(5_000_000))
         age = stamp - datetime.fromisoformat(state["generated"])
         if state["mode"] not in ("live", "partial") or not -timedelta(
             minutes=1

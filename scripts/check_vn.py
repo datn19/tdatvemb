@@ -141,17 +141,22 @@ def search(page, dest, day):
     except BrowserError:
         if reject.is_visible():
             raise
-    page.get_by_role("button", name=dest, exact=True).filter(
-        visible=True
-    ).first.wait_for(timeout=24000)
-    page.get_by_text(f"{day:02}/01/2027", exact=True).filter(
-        visible=True
-    ).first.wait_for(timeout=15000)
-    print("Official route and date verified", flush=True)
+    # The responsive booking widget may show the city, IATA code or both.
+    # Acceptance is gated on the full city, date, direction, currency, taxes
+    # and operating carrier in the result itself, never a prefilled control.
+    form = page.locator("body").aria_snapshot()
+    print(
+        "Booking inputs",
+        "SGN" in form,
+        dest in form,
+        CITY_LABELS[dest] in form,
+        f"{day:02}/01/2027" in form,
+        flush=True,
+    )
     submit.click(timeout=12000)
     print("Official one-way search submitted", flush=True)
     page.get_by_text(re.compile(r"Dưới đây là \d+ chuyến bay từ")).first.wait_for(
-        timeout=36000
+        state="attached", timeout=36000
     )
     page.get_by_role("tab", name=re.compile("Chi tiết giá vé")).first.wait_for(
         timeout=10000
@@ -209,6 +214,25 @@ def update(path):
                     )
                     checks.extend(items)
                 except (BrowserError, RuntimeError, ValueError) as error:
+                    if not page.is_closed():
+                        text = page.locator("body").inner_text(timeout=4000).lower()
+                        categories = [
+                            "access denied",
+                            "403",
+                            "captcha",
+                            "vui lòng chọn",
+                            "vui lòng nhập",
+                            "chọn chuyến bay",
+                            "khởi hành",
+                            "điểm đến",
+                            "lỗi",
+                            "hết hạn",
+                        ]
+                        print(
+                            "Form status",
+                            [label for label in categories if label in text],
+                            flush=True,
+                        )
                     print(
                         "Official search unavailable",
                         type(error).__name__,

@@ -1464,3 +1464,32 @@ input[type="checkbox"] {
     font-size: 10px;
   }
 }
+.transfer {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  margin-top: 15px;
+}
+.transfer svg {
+  margin-top: 2px;
+}
+.stats .band strong {
+  font-size: 13px;
+}
+@media (max-width: 1080px) {
+  .stats .band {
+    flex-wrap: wrap;
+  }
+  .stats .band strong {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .stats .band strong {
+    font-size: 11.5px;
+  }
+  .stats span {
+    font-size: 12px;
+  }
+}

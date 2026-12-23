@@ -200,6 +200,11 @@ function home() {
   if (selected === null || iso(selected) <= today())
     selected = best ? dayOf(best) : 11;
   const q = list.find((r) => dayOf(r) === selected);
+  const sameDay = quotes(other).find((r) => dayOf(r) === selected);
+  const delta =
+    sameDay && q && !stale(q) && !stale(sameDay)
+      ? (q.price - sameDay.price) * (dest === "HUI" ? 1 : -1)
+      : null;
   return `<section class="hero ${dest}">
     <div class="scene">${scene(dest === "HUI")}</div>
     <div class="heroText">
@@ -233,7 +238,7 @@ function home() {
     </section>
     <aside class="card detail" id="detail">${detail(q)}</aside>
   </div>
-  ${compare()}
+  ${compare(delta)}
   ${alt ? `<button class="card alternative" data-dest="${other}">${icon("swap", 20)} <span>Bay đến <b>${cities[other]}</b> từ <strong>${vnd(alt.price)}</strong> · ${fmtDay(alt.depart)}/2027</span>${icon("arrow", 20)}</button>` : ""}
   <div class="explain">${icon("info")}<span>Giá cơ bản một chiều cho 1 người lớn, chưa tính thuế, phí và dịch vụ mua thêm. Dự báo dựa trên các lần ghi nhận giá, có thể bỏ lỡ khuyến mãi ngắn. <a href="#mo-hinh">Xem độ chính xác</a></span></div>`;
 }
@@ -344,6 +349,7 @@ function detail(q) {
       f
         ? `<div class="stats">
       <div><span>Đáy dự báo ${f.horizon} ngày <button class="info" aria-label="Giải thích dự báo" data-info="${keyOf(q)}">${icon("info", 15)}</button></span><strong>${vnd(f.floor)}</strong></div>
+      <div class="band"><span>Khoảng ước tính</span><strong>${f.low.toLocaleString("vi-VN")} – ${vnd(f.high)}</strong></div>
       <div><span>Xác suất giảm từ 5%</span><strong>${f.drop}%</strong></div>
     </div>
     <div class="confidence">${icon("chart", 15)} ${f.extended ? "Ngoài khoảng huấn luyện" : !f.local ? (dest === "HUI" ? "Ước tính từ dữ liệu Đà Nẵng" : "Dùng lịch sử Đà Nẵng 2025") : "Đang học từ giá tháng 1"} · Thử nghiệm</div>`
@@ -352,7 +358,7 @@ function detail(q) {
     <div class="actions">${ext(booking(q), "Kiểm tra vé", "primary")}<button class="secondary" data-watch="${keyOf(q)}">${icon("bell", 17)}${tracked(q) ? "Đã lưu" : "Theo dõi"}</button></div>
     <button data-info="${keyOf(q)}" class="more">Lịch sử và dự báo chi tiết ${icon("arrow", 15)}</button>`;
 }
-function compare() {
+function compare(delta) {
   const options = quotes(dest, "").filter((q) => dayOf(q) === selected);
   return `<section class="card comparison"><div class="heading"><h2>So sánh hai hãng <span>· ${pad(selected)}/01</span></h2><button data-action="codeshare" role="switch" aria-checked="${codeshare}" class="toggle"><i></i>Gồm chuyến do Pacific Airlines khai thác</button></div>
     <div class="pair">${Object.keys(airlines)
@@ -360,7 +366,9 @@ function compare() {
         const q = options.find((r) => r.air === air);
         return `<button class="offer" data-air="${air}" ${q ? "" : "disabled"}>${airline(q || { air })}<span>${q ? q.flight : ""}</span><strong>${q ? vnd(q.price) : "Chưa có giá"}</strong>${icon("arrow", 17)}</button>`;
       })
-      .join("")}</div></section>`;
+      .join("")}</div>
+    ${delta === null ? "" : `<p class="transfer">${icon("pin", 16)}<span>Ngày ${pad(selected)}/01, ${delta > 0 ? "giá đi Đà Nẵng thấp hơn " + vnd(delta) + ". So sánh khoản chênh này với chi phí đi tiếp về Huế." : delta === 0 ? "hai điểm đến có cùng giá cơ bản." : "giá đi Huế thấp hơn " + vnd(-delta) + " so với đi Đà Nẵng."}</span></p>`}
+    </section>`;
 }
 function tracking() {
   return `<section class="card page"><h1>Vé đang theo dõi</h1>
